@@ -1,0 +1,40 @@
+name: Bug Report
+description: Report a bug in the CLI (`aof-hunt` / `artex-hunt`), Sigma compilation, parsers, Watchtower, or docs.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For security vulnerabilities (parser bypass, sanitizer escape, command injection), please use [GitHub Security Advisories](https://github.com/agentic-threat-defense/aof-defense/security/advisories/new) instead of a public issue.
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Clear, concise description of the bug and expected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to Reproduce
+      description: Exact command(s) and sanitized/synthetic input that reproduce the issue.
+      placeholder: |
+        1. Run `.venv/bin/aof-hunt ...`
+        2. Observe error...
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: "OS, Python version, aof-defense version / commit SHA"
+    validations:
+      required: true
+  - type: checkboxes
+    id: opsec_confirm
+    attributes:
+      label: Operational Safety Verification
+      options:
+        - label: I confirm all logs, paths, and outputs attached above are sanitized and contain no private/victim data.
+          required: true

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a Security Vulnerability (Private)
+    url: https://github.com/agentic-threat-defense/aof-defense/security/advisories/new
+    about: Privately report parser, sandbox, MCP, or OpSec vulnerabilities via GitHub Security Advisories.
+  - name: Documentation Portal
+    url: https://agentic-threat-defense.github.io/aof-defense/
+    about: Browse playbooks, SIEM validation guides, JA4+ hunting notes, and ATT&CK v20 mappings.

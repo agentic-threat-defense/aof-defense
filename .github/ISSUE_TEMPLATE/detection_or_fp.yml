@@ -1,0 +1,46 @@
+name: Detection Proposal or False-Positive Report
+description: Suggest a new AOF detection, report an evasion gap, or report a false positive in an existing rule.
+title: "[Detection] "
+labels: ["detection"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **OpSec Reminder:** Never paste live victim IPs, internal hostnames, private SIEM schemas, API keys, or unredacted production logs. Use RFC 5737 IPs (`192.0.2.x`, `198.51.100.x`, `203.0.113.x`) and `.example` domains.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Report Type
+      options:
+        - New Behavioral / Zero-IOC Detection Proposal
+        - False-Positive Report (Tuning Needed)
+        - Evasion Gap / Bypass Analysis
+        - New Public AOF / CVE Coverage Request
+    validations:
+      required: true
+  - type: input
+    id: surface
+    attributes:
+      label: Affected Rule(s) or Telemetry Surface
+      placeholder: "e.g., rules/sigma/..., Suricata SID 91000xx, Databricks Q9, MDE KQL, NetFlow/JA4"
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Technical Details & Observed Behavior
+      description: Describe the behavioral pattern, false-positive trigger, or detection gap. Include sanitized/synthetic examples only.
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: Public References (Optional)
+      description: Links to published advisories, CVE records, or public research (defanged where appropriate).
+  - type: checkboxes
+    id: opsec_confirm
+    attributes:
+      label: Operational Safety Verification
+      options:
+        - label: I confirm this report contains NO victim/private IPs, credentials, internal schemas, or weaponized exploit payloads.
+          required: true
