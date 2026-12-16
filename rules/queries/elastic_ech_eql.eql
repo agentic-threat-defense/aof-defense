@@ -482,3 +482,19 @@ sequence by host.id with maxspan=2m
      process.parent.name : ("w3wp.exe", "vbc.exe", "csc.exe") or
      process.command_line : ("*machineKey*", "*decryptionKey*", "*validationKey*", "*web.config*", "*connectionStrings*")
    )]
+
+// ----------------------------------------------------------------------------
+// Q17. [EQL] ARTEX 0.7.x Container Sandbox (`artex-worker-` / `artex-runner`)
+//      or RedCell Host Execution (ThreatDefence PR #136, BaaRai v0.7.2, AWS ATD)
+// ----------------------------------------------------------------------------
+process where event.type == "start" and
+  process.command_line : (
+    "*artex-worker-*",
+    "*/usr/local/bin/artex-*",
+    "*artex-runner*",
+    "*artex-release*",
+    "*redcell-kali*",
+    "*martian56/redcell*",
+    "*redcell mcp*",
+    "*redcell scan*"
+  )

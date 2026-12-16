@@ -110,3 +110,13 @@ alert http any any -> $HOME_NET any (msg:"ARTEX-DEFENSE CLPZ Autonomous Pentest 
 
 # 26. Exposed Pojun (ARTEX-Derived), Virga LLM C2, or Nebula 3 AI Workspace Console Markers (Athar-HQ PR #147 Dec 2026, DRL 1.1)
 alert http any any -> any any (msg:"ARTEX-DEFENSE Exposed Pojun, Virga LLM C2, or Nebula 3 AI Offensive Console HTML Marker"; flow:from_server,established; http.response_body; pcre:"/(?:<meta\s+name=\"pojun-build\"|<title>(?:Virga C2 - Web UI|Nebula 3)<\/title>)/"; classtype:policy-violation; sid:9100035; rev:1;)
+
+# 27. ARTEX 0.7.x Opt-In Assessment UA (`ARTEX-Assessment/1.0`, ThreatDefence PR #136) or RedCell UA (`RedCell/`, AWS Network Firewall ATD Dec 2026)
+alert http any any -> $HOME_NET any (msg:"AOF-DEFENSE ARTEX 0.7.x Assessment or RedCell Agentic Framework User-Agent"; flow:to_server,established; http.user_agent; pcre:"/^(?:ARTEX-Assessment|RedCell)\//i"; threshold:type limit, track by_src, count 1, seconds 60; classtype:attempted-recon; sid:9100036; rev:1;)
+
+# 28. Citrix NetScaler SVM (CVE-2026-141110, Dec 2026) Unauthenticated Config/Account Extraction Probe
+alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"AOF-DEFENSE Citrix NetScaler SVM (CVE-2026-141110) NITRO Config or Account Extraction Probe"; flow:to_server,established; http.uri; pcre:"/\/nitro\/v1\/config\/(?:systemfile|mpsuser|ns_config)\b/i"; threshold:type limit, track by_src, count 1, seconds 60; classtype:web-application-attack; sid:9100037; rev:1;)
+
+# 29. Zero-IOC External TLS SNI Internal-Domain Pivot (.local/.internal/.corp/.lan) or RFC-6066 Raw-IPv4 Literal SNI
+# Catches automated X.509 Cert-CN -> SNI virtual-host pivots (e.g., `ops-gateway.local`) and custom TLS fuzzers.
+alert tls $EXTERNAL_NET any -> $HOME_NET any (msg:"AOF-DEFENSE External TLS SNI Internal-Domain Pivot or Raw-IPv4 Literal SNI"; flow:to_server,established; tls.sni; pcre:"/(?:\.(?:local|internal|corp|lan|intranet|home\.arpa)$|^(?:localhost|[0-9]{1,3}(?:\.[0-9]{1,3}){3})(?::[0-9]+)?$)/i"; threshold:type limit, track by_src, count 1, seconds 300; classtype:attempted-recon; sid:9100038; rev:1;)

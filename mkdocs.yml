@@ -1,10 +1,10 @@
-site_name: ARTEX Defense
+site_name: AOF Defense
 site_description: >-
   Offline detection engineering, JA4+ hunting, and Zero-IOC behavioral defenses
-  for ARTEX and Agentic Offensive Frameworks (AOFs).
-site_url: https://agentic-threat-defense.github.io/artex-defense/
-repo_url: https://github.com/agentic-threat-defense/artex-defense
-repo_name: agentic-threat-defense/artex-defense
+  for Agentic Offensive Frameworks (AOFs) — formerly ARTEX Defense.
+site_url: https://agentic-threat-defense.github.io/aof-defense/
+repo_url: https://github.com/agentic-threat-defense/aof-defense
+repo_name: agentic-threat-defense/aof-defense
 edit_uri: edit/main/docs/
 
 docs_dir: docs
@@ -69,6 +69,7 @@ markdown_extensions:
 nav:
   - Home: index.md
   - Operational Briefs & Playbooks:
+      - AOF Behavioral TTPs vs. ATT&CK v20: aof_behavioral_ttps_and_attck_v20.md
       - Why HTTP 4xx Bursts Are Not Safe: why_http_4xx_bursts_are_not_safe.md
       - AOF Initial Access & Convergence: aof_initial_access_convergence.md
       - AOF Incident Intake Checklist: aof_victim_intake_checklist.md

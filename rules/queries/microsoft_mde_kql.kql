@@ -503,3 +503,54 @@ DeviceProcessEvents
   by DeviceId, DeviceName, AccountName, bin(Timestamp, 1h)
 | where Hits >= 2
 | order by Hits desc
+
+// ----------------------------------------------------------------------------
+// 13. Microsoft Entra ID App-Plane / Service Principal Persistence & Owner
+//     Tampering (Microsoft DART Containment Guidance, 2026-12-14)
+//     NOTE: Disabling an App Registration or rotating a secret does NOT revoke
+//     active 60-minute SP bearer tokens (and cp1 omission can bypass CAE);
+//     execute 90-minute combined app/SP containment on confirmed compromise.
+// ----------------------------------------------------------------------------
+CloudAppEvents
+| where Timestamp >= ago(24h)
+| where ActionType in (
+    "Add service principal credentials.",
+    "Update application - Certificates and secrets management",
+    "Add owner to service principal.",
+    "Add owner to application.",
+    "Add app role assignment to service principal.",
+    "Consent to application."
+  )
+| summarize
+    Ops = count(),
+    Actions = make_set(ActionType, 8),
+    Targets = make_set(ObjectName, 8),
+    IPs = make_set(IPAddress, 6),
+    FirstSeen = min(Timestamp),
+    LastSeen = max(Timestamp)
+  by AccountDisplayName, AccountObjectId, Application
+| order by Ops desc
+
+// ----------------------------------------------------------------------------
+// 14. ARTEX 0.7.x Default Container Sandbox (`artex-worker-` / `artex-runner`)
+//     or RedCell Host Execution (ThreatDefence PR #136, BaaRai v0.7.2, AWS ATD)
+// ----------------------------------------------------------------------------
+DeviceProcessEvents
+| where Timestamp >= ago(24h)
+| where ProcessCommandLine has_any (
+    "artex-worker-",
+    "/usr/local/bin/artex-",
+    "artex-runner",
+    "artex-release",
+    "redcell-kali",
+    "martian56/redcell",
+    "redcell mcp",
+    "redcell scan"
+  )
+| summarize
+    Hits = count(),
+    SampleCommands = make_set(ProcessCommandLine, 8),
+    FirstSeen = min(Timestamp),
+    LastSeen = max(Timestamp)
+  by DeviceId, DeviceName, AccountName, FileName
+| order by Hits desc

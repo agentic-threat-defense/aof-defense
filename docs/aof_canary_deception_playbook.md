@@ -117,3 +117,10 @@ Defenders implementing **Tiers 1–3** (strictly passive deception; zero active 
 2. **Phase 2 — Silent Telemetry Pilot (Week 2):** Deploy **Stage-A OpenAPI + MCP + JS/AI-config lures** behind `Cache-Control: no-store, private, max-age=0` and `X-Robots-Tag: noindex, nofollow, noarchive` on isolated edge sensors or low-risk gateways, and wire read-only SIEM/lakehouse correlation queries.
 3. **Phase 3 — Out-of-Band Cloud Unmasking (Week 3):** Mint zero-privilege `Deny *` cloud IAM canary keys with CloudTrail/EventBridge alerting and embed them in registered decoys to unmask operator execution IPs behind recon proxies.
 4. **Phase 4 — Stage-B Bounded Shards (Week 4+):** Once baseline Stage-B hit rates and zero-FP behavior are confirmed, enable rate-limited, fast (`≤25 ms`), bounded pagination responses behind an isolated zero-egress worker to harvest full tool-call patterns while alerting on Page 1.
+
+---
+
+## 7. Deception Governance & Emulation Validation References
+
+* **SANS Internet Storm Center (`2026-12-13`) — *ArtexPot: Defensive Deception*** (`https://isc.sans.edu/diary/33618`): reinforces two core operational guardrails for ARTEX-targeted decoys — (1) every decoy expands the monitored attack surface and **must remain strictly isolated** so it can never become a pivot into production, and (2) an observed adaptive sequence proves automated behavior, **not** single-framework attribution (always preserve native timestamps, request IDs, principals, and process lineage before attributing activity to ARTEX vs. another AOF).
+* **SCYTHE Labs — *ATT&CK v20: Test the New Behaviors*** (`https://scythe.io/scythe-labs/attck-v20-test-the-new-behaviors`): pairs deception telemetry with active purple-team emulation of MITRE ATT&CK v20 AI-era techniques (`T1699` Direct Prompt Injection, `T1698` Indirect Prompt Injection, `T1700` AI-Enabled Exfiltration, `T1608.007` AI Result Poisoning, `T1685.007` Impair Autonomous Defenses, `T1697` App-Specific Passwords) rather than relying on static heatmap checklists.

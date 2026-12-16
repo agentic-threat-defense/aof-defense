@@ -206,3 +206,11 @@ AND tgt.process.cmdline matches "(?i)(?:^|[ /\\\\=\"':;(])i[0-9]{4,7}[a-z_][a-z0
 | group hits = count(), distinct_procs = estimate_distinct(tgt.process.name), first_cmd = oldest(tgt.process.cmdline), last_cmd = newest(tgt.process.cmdline) by endpoint.name, tgt.process.user, tb
 | filter hits >= 2
 | sort -hits
+
+// ----------------------------------------------------------------------------
+// T2-M. ARTEX 0.7.x Default Container Sandbox (`artex-worker-` / `artex-runner`)
+//       or RedCell Host Execution (ThreatDefence PR #136, BaaRai v0.7.2, AWS ATD)
+// ----------------------------------------------------------------------------
+event.type == "Process Creation"
+AND tgt.process.cmdline contains:anycase ("artex-worker-", "/usr/local/bin/artex-", "artex-runner", "artex-release", "redcell-kali", "martian56/redcell", "redcell mcp", "redcell scan")
+| columns event.time, endpoint.name, tgt.process.user, src.process.name, tgt.process.name, tgt.process.cmdline

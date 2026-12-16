@@ -44,11 +44,18 @@ ALLOWED_FEED_HOSTS: frozenset[str] = frozenset(
         "blog.cloudflare.com",
         "aws.amazon.com",
         "www.microsoft.com",
+        "techcommunity.microsoft.com",
         "cloudblog.withgoogle.com",
         "www.elastic.co",
         "securitylabs.datadoghq.com",
         "www.rapid7.com",
         "www.crowdstrike.com",
+        "www.nextron-systems.com",
+        "www.huntress.com",
+        "www.sophos.com",
+        "censys.com",
+        "trustedsec.com",
+        "portswigger.net",
         "wiz.io",
         "www.wiz.io",
         "www.okta.com",
@@ -98,6 +105,11 @@ DEFAULT_FEEDS: tuple[FeedSpec, ...] = (
     FeedSpec("logsexe/artex-detection-as-code", "https://github.com/logsexe/artex-detection-as-code/commits/main.atom", True, "commit"),
     FeedSpec("kh20134/artex-defense-kit", "https://github.com/kh20134/artex-defense-kit/commits/main.atom", True, "commit"),
     FeedSpec("Kshot3000/artex-defense-kit", "https://github.com/Kshot3000/artex-defense-kit/commits/main.atom", True, "commit"),
+    # Tracked Upstream AOF Distros (commits — early warning for evasion, anti-lure, and TTP shifts)
+    FeedSpec("BaaRai/ARTEX", "https://github.com/BaaRai/ARTEX/commits.atom", True, "commit"),
+    FeedSpec("markmini1234/ARTEX-Ultra", "https://github.com/markmini1234/ARTEX-Ultra/commits.atom", True, "commit"),
+    FeedSpec("Hinln/ARTEX", "https://github.com/Hinln/ARTEX/commits.atom", True, "commit"),
+    FeedSpec("martian56/redcell", "https://github.com/martian56/redcell/commits.atom", True, "commit"),
     # Filtered AI-Agent & Community Detection Repos (commits, gated by WATCHTOWER_RELEVANCE_RE)
     FeedSpec("Agent-Threat-Rule/agent-threat-rules", "https://github.com/Agent-Threat-Rule/agent-threat-rules/commits/main.atom", False, "commit"),
     FeedSpec("agentshield-ai/sigma-ai", "https://github.com/agentshield-ai/sigma-ai/commits/main.atom", False, "commit"),
@@ -109,6 +121,9 @@ DEFAULT_FEEDS: tuple[FeedSpec, ...] = (
     FeedSpec("Athar-HQ/Athar [Releases]", "https://github.com/Athar-HQ/Athar/releases.atom", True, "release"),
     FeedSpec("jiwoochris/artex-global [Releases]", "https://github.com/jiwoochris/artex-global/releases.atom", True, "release"),
     FeedSpec("BaaRai/ARTEX [Releases]", "https://github.com/BaaRai/ARTEX/releases.atom", True, "release"),
+    FeedSpec("markmini1234/ARTEX-Ultra [Releases]", "https://github.com/markmini1234/ARTEX-Ultra/releases.atom", True, "release"),
+    FeedSpec("Hinln/ARTEX [Releases]", "https://github.com/Hinln/ARTEX/releases.atom", True, "release"),
+    FeedSpec("martian56/redcell [Releases]", "https://github.com/martian56/redcell/releases.atom", True, "release"),
     FeedSpec("ja1sh/artex-defense [Releases]", "https://github.com/ja1sh/artex-defense/releases.atom", True, "release"),
     FeedSpec("logsexe/artex-detection-as-code [Releases]", "https://github.com/logsexe/artex-detection-as-code/releases.atom", True, "release"),
     FeedSpec("kh20134/artex-defense-kit [Releases]", "https://github.com/kh20134/artex-defense-kit/releases.atom", True, "release"),
@@ -122,10 +137,18 @@ DEFAULT_FEEDS: tuple[FeedSpec, ...] = (
     FeedSpec("Cloudflare Security", "https://blog.cloudflare.com/tag/security/rss/"),
     FeedSpec("AWS Security Blog", "https://aws.amazon.com/blogs/security/feed/"),
     FeedSpec("Microsoft Security Blog", "https://www.microsoft.com/en-us/security/blog/feed/"),
+    FeedSpec("Microsoft Defender Experts (DART)", "https://techcommunity.microsoft.com/t5/s/gxcuf89792/rss/board?board.id=microsoft-defender-experts"),
     FeedSpec("Google Cloud TI / Mandiant", "https://cloudblog.withgoogle.com/topics/threat-intelligence/rss/"),
+    FeedSpec("CrowdStrike Blog", "https://www.crowdstrike.com/en-us/blog/feed"),
     FeedSpec("Elastic Security Labs", "https://www.elastic.co/security-labs/rss/feed.xml"),
     FeedSpec("Datadog Security Labs", "https://securitylabs.datadoghq.com/rss/feed.xml"),
     FeedSpec("Rapid7 Blog", "https://www.rapid7.com/blog/rss/"),
+    FeedSpec("Nextron Systems", "https://www.nextron-systems.com/feed/"),
+    FeedSpec("Huntress Blog", "https://www.huntress.com/blog/rss.xml"),
+    FeedSpec("Sophos Security Blog", "https://www.sophos.com/en-us/blog/feed"),
+    FeedSpec("Censys Blog", "https://censys.com/feed/"),
+    FeedSpec("TrustedSec Blog", "https://trustedsec.com/feed.rss"),
+    FeedSpec("PortSwigger Research", "https://portswigger.net/research/rss"),
     FeedSpec("Wiz Research Blog", "https://www.wiz.io/feed/rss.xml"),
     FeedSpec("Okta Security (sec.okta.com)", "https://sec.okta.com/rss.xml"),
     FeedSpec("Arctic Wolf Security Bulletins", "https://arcticwolf.com/resources/tag/security-bulletins/feed/"),
@@ -155,18 +178,18 @@ DEFAULT_FEEDS: tuple[FeedSpec, ...] = (
 )
 
 WATCHTOWER_RELEVANCE_RE = re.compile(
-    r"(\bartex\b|artex\s*pro|autumn-27|baarai/artex|artex-update-check|\bantifox\b|\bscopeweaver\b|\bpojun\b|\bforang\b|guanlan\s*sec|"
-    r"\bbloodalchemy\b|\bdarksword\b|\bbabidighost\b|norma/|artexprobe|artex-probe|zzz[-_]nonexistent|"
-    r"\bhexstrike\b|\bcyberstrikeai\b|\bredagents\b|\bpentagi\b|\bcairn\b|\bredamon\b|\bautocve\b|\bdeepaudit\b|"
+    r"(\bartex\b|artex\s*pro|artex[-_ ]?ultra|artex-assessment|\bartexpot\b|autumn-27|baarai/artex|hinln/artex|artex-update-check|\bantifox\b|\bscopeweaver\b|\bpojun\b|\bforang\b|guanlan\s*sec|"
+    r"\bbloodalchemy\b|\bdarksword\b|\bbabidighost\b|\bnemesiis\b|nemesiis\s+autohunt|cve-2026-142748|\biis2bleed\b|cve-2026-145705|cve-2026-146431|cve-2026-141110|norma/|artexprobe|artex-probe|zzz[-_]nonexistent|"
+    r"\bhexstrike\b|\bcyberstrikeai\b|\bredagents\b|\bredcell\b|\bpentagi\b|\bcairn\b|\bredamon\b|\bautocve\b|\bdeepaudit\b|\bllmjacking\b|"
     r"\bxalgorix\b|\bpentestcode\b|\bluan1aoagent\b|鸾鸟渗透智能体|"
     r"\bnyxstrike\b|\bbugtraceai\b|\bmergen[-_ ]mcp\b|\bopen[-· ]kritt\b|\bcyber[-_ ]harness\b|"
     r"Console de teste de penetração autônomo|Консоль автономного пентеста|"
     r"\bgoogtex\b|\bhekerai\b|\bvaptx\b|\barkanaai\b|"
     r"\bstrix\b.*\bagent|\bshannon\b.*\bagent|\breaper\b.*\bartex|hermes[-_ ]agent|agent[-_ ]zero|"
     r"\bcarbonato\b|qwen[-_ ]code|kimi[-_ ]cli|\bopencode\b|exploit_agent|storm-0940|"
-    r"super\s+intelligence[^\n]{0,60}(?:attack|cyber|automate)|\bcountershift\b|"
+    r"super\s+intelligence[^\n]{0,60}(?:attack|cyber|automate)|\bcountershift\b|defensive\s+minimalism|"
     r"storm-3358|onyx\s*sleet|pearl\s*sleet|salt\s*typhoon|crystal\s*typhoon|vapor\s*panda|madpot|openbullet|sub2api|xcai\.pro|lanmao666|"
-    r"agentic\s+(?:attack|pentest|offensive|exploit|framework|intrusion)|"
+    r"agentic\s+(?:ai\s+)?(?:attack|pentest|offensive|exploit|framework|intrusion|threat)|"
     r"autonomous\s+(?:pentest|penetration|exploit|red\s*team|offensive)|"
     r"\bmcp\b.*(?:pentest|offensive|exploit|agent)|"
     r"(?:litellm|ragflow|open\s*webui|langflow|dify|ollama).*(?:exploit|cve|rce|api\s*key|exposed|hijack|steal|harvest|attack|artex|compromise)|"

@@ -1,7 +1,7 @@
 [project]
 name = "artex-defense"
-version = "0.3.1"
-description = "Local-first defensive threat-hunting and detection-engineering workbench for ARTEX and autonomous agentic offensive frameworks."
+version = "0.3.2"
+description = "Local-first defensive threat-hunting and detection-engineering workbench for Agentic Offensive Frameworks (AOFs) — formerly artex-defense."
 requires-python = ">=3.11"
 dependencies = [
     "duckdb>=1.2.0",
@@ -32,6 +32,8 @@ sigma = [
 ]
 
 [project.scripts]
+aof-hunt = "artex_defense.cli:app"
+aof-mcp = "artex_defense.mcp_server:main"
 artex-hunt = "artex_defense.cli:app"
 artex-mcp = "artex_defense.mcp_server:main"
 

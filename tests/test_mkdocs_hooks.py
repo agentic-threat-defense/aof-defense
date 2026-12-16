@@ -28,8 +28,8 @@ def test_rewrites_existing_repo_root_links_and_preserves_missing_or_internal() -
         "[Missing](../does_not_exist.md), and [Escape](../../../../etc/passwd).\n"
     )
     rendered = hooks.on_page_markdown(md, _fake_page("aof_defensive_guidance.md"), None, None)
-    assert "[Sigma](https://github.com/agentic-threat-defense/artex-defense/tree/main/rules/sigma/)" in rendered
-    assert "[README](https://github.com/agentic-threat-defense/artex-defense/blob/main/README.md#quick-start)" in rendered
+    assert "[Sigma](https://github.com/agentic-threat-defense/aof-defense/tree/main/rules/sigma/)" in rendered
+    assert "[README](https://github.com/agentic-threat-defense/aof-defense/blob/main/README.md#quick-start)" in rendered
     assert "[Missing](../does_not_exist.md)" in rendered
     assert "[Escape](../../../../etc/passwd)" in rendered
 
@@ -41,7 +41,7 @@ def test_nested_doc_preserves_internal_docs_links_and_rewrites_repo_links() -> N
         md, _fake_page("intel_corpus/artex_public_advisories_2026_11.md"), None, None
     )
     assert "[Roadmap](../ROADMAP.md)" in rendered
-    assert "[Rules](https://github.com/agentic-threat-defense/artex-defense/tree/main/rules/sigma/)" in rendered
+    assert "[Rules](https://github.com/agentic-threat-defense/aof-defense/tree/main/rules/sigma/)" in rendered
 
 
 def test_converts_top_level_and_nested_gfm_alerts_but_ignores_fenced_code() -> None:
@@ -58,6 +58,6 @@ def test_converts_top_level_and_nested_gfm_alerts_but_ignores_fenced_code() -> N
         "```\n"
     )
     rendered = hooks.on_page_markdown(md, _fake_page("aof_defensive_guidance.md"), None, None)
-    assert '!!! note "Note"\n\n    See [Sigma](https://github.com/agentic-threat-defense/artex-defense/tree/main/rules/sigma/).' in rendered
+    assert '!!! note "Note"\n\n    See [Sigma](https://github.com/agentic-threat-defense/aof-defense/tree/main/rules/sigma/).' in rendered
     assert '    !!! danger "Caution"\n\n        Strictly defensive.' in rendered
     assert "```markdown\n> [!WARNING]\n> [Sigma](../rules/sigma/)\n```" in rendered

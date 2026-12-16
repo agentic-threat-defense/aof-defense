@@ -56,11 +56,12 @@ KNOWN_ARTIFACT_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     (
         "artex_family_keyword",
         re.compile(
-            r"\b(artex|artex-enrich|artex-readonly|artex-worker|artex-audit|artex-pentest|artex-auth-pentest|"
+            r"\b(artex|artex-enrich|artex-readonly|artex-worker|artex-audit|artex-pentest|artex-auth-pentest|artex-assessment|"
             r"artex-verify|artex-spawn|artex-agent|artex-judge-[a-z0-9_-]+|artex-i\d+-canary|artex-canary-[a-z0-9]{4,16}|"
+            r"artex-runner|artex-release|"
             r"artexprobe|artex-probe|scopeweaver|antifox|pojun|forang|sco-fix2|guanlan\s*sec|"
             r"bloodalchemy|artex\s*mx|agent\s+security\s+workbench|tomicdd/artex|congdonglinux/artex|"
-            r"cyberstrikeai|pentagi|hexstrike|cairn|xalgorix|pentestcode|luan1aoagent|nyxstrike|bugtraceai|"
+            r"cyberstrikeai|pentagi|hexstrike|cairn|redcell|xalgorix|pentestcode|luan1aoagent|nyxstrike|bugtraceai|"
             r"clpz-(?:prof|esc2|idor|diag|limpeza|estado)|clpz-[a-z0-9_-]+-web|virga\s+c2|"
             r"reaper-agent|strix-agent|shannon-agent|"
             r"agent-zero|carbonato|exploit_agent|openbullet)\b",
@@ -533,6 +534,8 @@ EXPLICIT_FRAMEWORK_UAS: tuple[str, ...] = (
     "mozilla/5.0 (artex)",
     "artex-authorized-pentest",
     "artex-auth-pentest",
+    "artex-assessment/",
+    "redcell/",
     "llmleak-redteam/",
     "authorized-security-research/",
     "authorized-exposure-audit/",
@@ -594,6 +597,8 @@ SENSITIVE_WEB_PIVOT_RE = re.compile(
     r"(?:/|$|\.(?:json|ya?ml|ini|conf|cfg|php\d?|jsp|aspx?|sql|bak|zip|tar|gz)$)"
     r"|/\.git(?:/|$)"
     r"|/shell\.php(?:/|$)|/cmd\.jsp(?:/|$)"
+    r"|/api/(?:ai|llm)/(?:config|settings)(?:/|$)"
+    r"|/api/(?:config|settings)/(?:ai|llm)(?:/|$)"
     r"|/api/v\d+/(?:secrets|export|users|token)(?:/|$))",
     re.IGNORECASE,
 )

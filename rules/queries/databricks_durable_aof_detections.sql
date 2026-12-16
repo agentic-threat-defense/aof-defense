@@ -306,7 +306,7 @@ WITH edge_norm AS (
     COALESCE(accept_language, '')                               AS accept_lang,
     CAST(status_code AS INT)                                    AS status_int,
     (
-      LOWER(COALESCE(user_agent, '')) RLIKE '(norma/[0-9]|artex-(canary|probe|enrich|worker|audit|pentest|auth-pentest|verify|spawn|agent|judge|i[0-9]+-canary)|clpz-(prof|esc2|idor|diag|limpeza|estado)|clpz-[a-z0-9_-]+-web/|nemesiis-(poc|go))'
+      LOWER(COALESCE(user_agent, '')) RLIKE '(norma/[0-9]|artex-(canary|probe|enrich|worker|audit|pentest|auth-pentest|assessment|verify|spawn|agent|judge|i[0-9]+-canary)|clpz-(prof|esc2|idor|diag|limpeza|estado)|clpz-[a-z0-9_-]+-web/|nemesiis-(poc|go)|redcell/)'
       OR LOWER(COALESCE(http_uri, '')) RLIKE '(zzz[-_]nonexistent|notexist-xyz|zz_no_such_user_|artex_write_probe|/clpz-probe|clpzhost=|__clpz_(missing|negative)_|%e2%80%a8.{0,260}shared(%20|\\+)sub(%20|\\+)new|netfx4-aspnet_webadmin)'
     )                                                           AS is_aof_or_nemesiis_ioc,
     (
@@ -364,4 +364,175 @@ WHERE event_ts >= CURRENT_TIMESTAMP() - INTERVAL 24 HOURS
       RLIKE '(^|\\.)(xcai\\.(com|pro)|lanmao666\\.(com|xyz)|artex\\.lol|nginxmysql\\.com|vietnam852\\.com|zhzy999\\.net|sqlserver-sqlite\\.com|ddduuuppp\\.com|bloonspace\\.com|artex\\.noog2infra\\.site|artex\\.ok7777\\.eu\\.cc|artex\\.tokena2b\\.top|internet-money\\.xyz)$'
 GROUP BY 1, 2, 3, 4
 ORDER BY events DESC
+LIMIT 100;
+
+
+-- ----------------------------------------------------------------------------
+-- 8. [ZERO-IOC / JARM-FILTERED] Pure TLS JA4 Stack Whiplash (3-10 Stacks / 15m)
+--    Bucket-level veto drops JARM (ea0618708e31) and 50-ALPN census probes
+--    (`h9`/`hq` ALPN), plus excludes modern browser t13d...h2_ stacks and
+--    1-5 cipher micro-probes while keeping multi-tool AOF actors!
+-- ----------------------------------------------------------------------------
+WITH tls_ext AS (
+  SELECT
+    DATE_TRUNC('MINUTE', event_ts)
+      - MAKE_INTERVAL(0, 0, 0, 0, 0, MINUTE(event_ts) % 15, 0) AS win_15m,
+    src_ip,
+    dst_ip,
+    TRIM(ja4)                                                   AS ja4_clean,
+    SUBSTR(TRIM(ja4), 12)                                       AS ja4_stack,
+    SUBSTR(TRIM(ja4), 1, 3)                                     AS tls_ver,
+    LOWER(COALESCE(tls_sni, ''))                                AS sni,
+    (
+      TRIM(ja4) RLIKE '^t[0-9]{2}[di][0-9]{4}(h9|hq)_'
+      OR TRIM(ja4) LIKE '%_ea0618708e31_%'
+    )                                                           AS is_jarm_or_alpn_probe,
+    (TRIM(ja4) RLIKE '^t1[23]i0[1-5][0-9]{2}')                  AS is_micro_cipher_probe
+  FROM <NETFLOW_TLS_TABLE>
+  WHERE event_ts >= CURRENT_TIMESTAMP() - INTERVAL 24 HOURS
+    AND LENGTH(TRIM(COALESCE(ja4, ''))) = 36
+    AND NOT TRIM(ja4) RLIKE '^t13d[0-9]{4}h2_(8daaf6152771|5b57614c22b0|a09f3c656075|d4c057666564|e5627efa2ab1)_'
+)
+SELECT
+  win_15m,
+  src_ip,
+  dst_ip,
+  COUNT(*)                                                      AS tls_flows,
+  COUNT(DISTINCT CASE WHEN NOT is_micro_cipher_probe THEN ja4_stack END) AS distinct_ja4_stacks,
+  COUNT(DISTINCT tls_ver)                                       AS distinct_tls_versions,
+  SLICE(COLLECT_SET(CASE WHEN NOT is_micro_cipher_probe THEN ja4_clean END), 1, 6) AS sample_ja4s,
+  SLICE(COLLECT_SET(NULLIF(sni, '')), 1, 5)                     AS snis
+FROM tls_ext
+GROUP BY 1, 2, 3
+HAVING SUM(CASE WHEN is_jarm_or_alpn_probe THEN 1 ELSE 0 END) = 0
+   AND COUNT(DISTINCT CASE WHEN NOT is_micro_cipher_probe THEN ja4_stack END) BETWEEN 3 AND 10
+   AND COUNT(DISTINCT tls_ver) <= 2
+QUALIFY ROW_NUMBER() OVER (
+  PARTITION BY src_ip
+  ORDER BY distinct_ja4_stacks DESC, tls_flows DESC, win_15m DESC
+) <= 3
+ORDER BY distinct_ja4_stacks DESC, tls_flows DESC
+LIMIT 100;
+
+
+-- ----------------------------------------------------------------------------
+-- 9. [ZERO-IOC / TLS SNI] Internal-Domain Cert-CN Pivots (.local/.internal),
+--    RFC-6066 Raw-IP/Null-Byte SNIs & Direct-to-Origin MCP/AI Subdomain Probes
+--    Catches external TLS recon invisible to HTTP/WAF logs on cert mismatch.
+-- ----------------------------------------------------------------------------
+WITH sni_anom AS (
+  SELECT
+    DATE_TRUNC('HOUR', event_ts)                                AS hr_bucket,
+    src_ip,
+    dst_ip,
+    dst_port,
+    TRIM(COALESCE(tls_sni, ''))                                 AS sni_raw,
+    NULLIF(TRIM(COALESCE(ja4, '')), '')                         AS ja4_clean,
+    CASE
+      WHEN COALESCE(tls_sni, '') LIKE CONCAT('%', CHAR(0), '%')
+        OR TRIM(COALESCE(tls_sni, '')) RLIKE '^[0-9]{1,3}(\\.[0-9]{1,3}){3}(:[0-9]+)?$'
+        THEN 'malformed_or_ip_sni'
+      WHEN LOWER(TRIM(COALESCE(tls_sni, ''))) RLIKE '(^|\\.)(local|internal|corp|lan|intranet|home\\.arpa|localhost)$'
+        THEN 'internal_sni_pivot'
+      WHEN LOWER(TRIM(COALESCE(tls_sni, ''))) RLIKE '(^|[.-])(mcp|openclaw|ollama|vllm|agent-gw|ai-gateway)([.-]|$)'
+        THEN 'mcp_or_agent_sni'
+      ELSE NULL
+    END                                                         AS anomaly_type,
+    event_ts
+  FROM <NETFLOW_TLS_TABLE>
+  WHERE event_ts >= CURRENT_TIMESTAMP() - INTERVAL 24 HOURS
+    AND tls_sni IS NOT NULL
+    AND tls_sni <> ''
+    AND (
+      INSTR(tls_sni, CHAR(0)) > 0
+      OR SUBSTR(TRIM(tls_sni), 1, 1) BETWEEN '0' AND '9'
+      OR LOWER(tls_sni) LIKE '%.local%'
+      OR LOWER(tls_sni) LIKE '%.internal%'
+      OR LOWER(tls_sni) LIKE '%.corp%'
+      OR LOWER(tls_sni) LIKE '%.lan%'
+      OR LOWER(tls_sni) LIKE '%.intranet%'
+      OR LOWER(tls_sni) LIKE '%home.arpa%'
+      OR LOWER(tls_sni) LIKE '%localhost%'
+      OR LOWER(tls_sni) LIKE '%mcp%'
+      OR LOWER(tls_sni) LIKE '%openclaw%'
+      OR LOWER(tls_sni) LIKE '%ollama%'
+      OR LOWER(tls_sni) LIKE '%vllm%'
+      OR LOWER(tls_sni) LIKE '%agent-gw%'
+      OR LOWER(tls_sni) LIKE '%ai-gateway%'
+    )
+)
+SELECT
+  hr_bucket,
+  anomaly_type,
+  src_ip,
+  dst_ip,
+  dst_port,
+  COUNT(*)                                                      AS tls_flows,
+  SLICE(COLLECT_SET(sni_raw), 1, 6)                             AS anomalous_snis,
+  SLICE(COLLECT_SET(ja4_clean), 1, 4)                           AS ja4s,
+  MIN(event_ts)                                                 AS first_seen,
+  MAX(event_ts)                                                 AS last_seen
+FROM sni_anom
+WHERE anomaly_type IS NOT NULL
+GROUP BY 1, 2, 3, 4, 5
+QUALIFY ROW_NUMBER() OVER (
+  PARTITION BY src_ip
+  ORDER BY CASE anomaly_type WHEN 'mcp_or_agent_sni' THEN 1 WHEN 'internal_sni_pivot' THEN 2 ELSE 3 END ASC,
+           tls_flows DESC, hr_bucket DESC
+) <= 3
+ORDER BY tls_flows DESC
+LIMIT 100;
+
+
+-- ----------------------------------------------------------------------------
+-- 10. [ZERO-IOC / PASSIVE FLOW] Dropbear SSH ECDSA Timing Side-Channel Oracle
+--     (CVE-2026-146431 — Dropbear < 2026.95 / libtomcrypt)
+--     Detects >=250 machine-uniform short TCP/22 KEX handshakes in 15m
+--     (rev_byte_cv <= 0.30, tiny avg payload 300-5000B, zero bulk transfer).
+--     FP Note: Single-attempt SSH brute-force bots can overlap the lower
+--     `hunt_ssh_kex_burst` tier (>=250 flows); correlate hits with Dropbear
+--     banner or exposed SOHO/embedded asset inventory before escalating.
+-- ----------------------------------------------------------------------------
+WITH ssh_kex AS (
+  SELECT
+    DATE_TRUNC('MINUTE', event_ts)
+      - MAKE_INTERVAL(0, 0, 0, 0, 0, MINUTE(event_ts) % 15, 0) AS win_15m,
+    src_ip,
+    dst_ip,
+    dst_port,
+    CAST(fwd_bytes AS DOUBLE)                                   AS fwd_bytes,
+    CAST(rev_bytes AS DOUBLE)                                   AS rev_bytes,
+    event_ts
+  FROM <NETFLOW_IPFIX_TABLE>
+  WHERE event_ts >= CURRENT_TIMESTAMP() - INTERVAL 24 HOURS
+    AND dst_port IN (22, 2222)
+    AND fwd_bytes BETWEEN 200 AND 12000
+    AND rev_bytes BETWEEN 200 AND 12000
+)
+SELECT
+  win_15m,
+  src_ip,
+  dst_ip,
+  dst_port,
+  COUNT(*)                                                      AS ssh_flows,
+  ROUND(AVG(fwd_bytes), 1)                                      AS avg_fwd_bytes,
+  ROUND(AVG(rev_bytes), 1)                                      AS avg_rev_bytes,
+  ROUND(STDDEV_SAMP(rev_bytes) / GREATEST(AVG(rev_bytes), 1.0), 3) AS rev_byte_cv,
+  ROUND((UNIX_TIMESTAMP(MAX(event_ts)) - UNIX_TIMESTAMP(MIN(event_ts))) * 1.0 / GREATEST(COUNT(*) - 1, 1), 3) AS avg_interval_sec,
+  CASE
+    WHEN COUNT(*) >= 800 AND (STDDEV_SAMP(rev_bytes) / GREATEST(AVG(rev_bytes), 1.0)) <= 0.20
+      THEN 'alert_timing_oracle'
+    ELSE 'hunt_ssh_kex_burst'
+  END                                                           AS tier
+FROM ssh_kex
+GROUP BY 1, 2, 3, 4
+HAVING COUNT(*) >= 250
+   AND AVG(fwd_bytes) BETWEEN 300 AND 4000
+   AND AVG(rev_bytes) BETWEEN 300 AND 5000
+   AND (STDDEV_SAMP(rev_bytes) / GREATEST(AVG(rev_bytes), 1.0)) <= 0.30
+QUALIFY ROW_NUMBER() OVER (
+  PARTITION BY src_ip
+  ORDER BY ssh_flows DESC, rev_byte_cv ASC, win_15m DESC
+) <= 3
+ORDER BY tier ASC, ssh_flows DESC, rev_byte_cv ASC
 LIMIT 100;

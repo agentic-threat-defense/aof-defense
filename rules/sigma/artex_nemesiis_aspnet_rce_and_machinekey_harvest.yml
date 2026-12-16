@@ -11,8 +11,11 @@ description: >
 references:
   - https://www.microsoft.com/en-us/security/blog/2026/12/11/beyond-patching-protecting-your-business-against-ai-enabled-attacks-like-artex/
   - https://thehackernews.com/2026/12/nemesiis-hackers-use-artex-ai-to-hunt.html
+  - https://blog.ostorlab.co/iis2bleed-http-sys-overread-rce-cve-2026-145705.html
+  - https://www.wiz.io/blog/nemesiis-aftermath-agentless-post-exploitation
 author: ARTEX Defensive Research Workbench
 date: 2026-12-12
+modified: 2026-12-15
 tags:
   - attack.initial_access
   - attack.execution
@@ -22,6 +25,7 @@ tags:
   - attack.t1505.003
   - attack.t1552.001
   - cve.2026-142748
+  - cve.2026-145705
 logsource:
   category: process_creation
   product: windows

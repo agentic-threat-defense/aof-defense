@@ -76,14 +76,35 @@ def test_validate_feed_url_enforces_https_and_strict_allowlist() -> None:
     validate_feed_url("https://feeds.feedburner.com/TheHackersNews")
     validate_feed_url("https://www.malware-traffic-analysis.net/blog-entries.rss")
     validate_feed_url("https://suricata.io/feed/")
+    validate_feed_url("https://techcommunity.microsoft.com/t5/s/gxcuf89792/rss/board?board.id=microsoft-defender-experts")
+    validate_feed_url("https://www.crowdstrike.com/en-us/blog/feed")
+    validate_feed_url("https://www.nextron-systems.com/feed/")
+    validate_feed_url("https://www.huntress.com/blog/rss.xml")
+    validate_feed_url("https://www.sophos.com/en-us/blog/feed")
+    validate_feed_url("https://censys.com/feed/")
+    validate_feed_url("https://trustedsec.com/feed.rss")
+    validate_feed_url("https://portswigger.net/research/rss")
     feed_urls = {spec.url for spec in DEFAULT_FEEDS}
     assert "https://github.com/Athar-HQ/Athar/commits/main.atom" in feed_urls
     assert "https://github.com/Athar-HQ/Athar/releases.atom" in feed_urls
     assert "https://github.com/BaaRai/ARTEX/releases.atom" in feed_urls
+    assert "https://github.com/BaaRai/ARTEX/commits.atom" in feed_urls
+    assert "https://github.com/markmini1234/ARTEX-Ultra/commits.atom" in feed_urls
+    assert "https://github.com/Hinln/ARTEX/commits.atom" in feed_urls
+    assert "https://github.com/martian56/redcell/releases.atom" in feed_urls
     assert "https://www.ic3.gov/PSA/RSS" in feed_urls
+    assert "https://www.nextron-systems.com/feed/" in feed_urls
+    assert "https://www.huntress.com/blog/rss.xml" in feed_urls
+    assert "https://www.sophos.com/en-us/blog/feed" in feed_urls
+    assert "https://techcommunity.microsoft.com/t5/s/gxcuf89792/rss/board?board.id=microsoft-defender-experts" in feed_urls
     assert WATCHTOWER_RELEVANCE_RE.search("Cyber Actors Use Super Intelligence to Automate Attacks Against US Government and Private Sector")
     assert WATCHTOWER_RELEVANCE_RE.search("FBI launches 90-day Countershift campaign to defend at machine speed")
     assert WATCHTOWER_RELEVANCE_RE.search("BaaRai/ARTEX v0.7.0 adds artex-update-check User-Agent")
+    assert WATCHTOWER_RELEVANCE_RE.search("AWS Network Firewall adds RedCell and ARTEX to Active Threat Defense")
+    assert WATCHTOWER_RELEVANCE_RE.search("IIS2Bleed (CVE-2026-145705) HTTP.sys over-read leaks machineKey")
+    assert WATCHTOWER_RELEVANCE_RE.search("Dropbear CVE-2026-146431 ECDSA timing oracle on SOHO routers")
+    assert WATCHTOWER_RELEVANCE_RE.search("Citrix NetScaler SVM CVE-2026-141110 exploited by suspected AI agent")
+    assert WATCHTOWER_RELEVANCE_RE.search("markmini1234/ARTEX-Ultra adds honeypot target assessment")
     assert WATCHTOWER_RELEVANCE_RE.search("Add AutoCVE and DeepAudit service fingerprint rules")
     assert WATCHTOWER_RELEVANCE_RE.search("GOOGTEX 자율 침투 테스트 콘솔 rebrand observed")
     assert WATCHTOWER_RELEVANCE_RE.search("Pearl Sleet and Onyx Sleet adopt autonomous offensive tooling")
@@ -92,6 +113,10 @@ def test_validate_feed_url_enforces_https_and_strict_allowlist() -> None:
     assert WATCHTOWER_RELEVANCE_RE.search("ThreatBook retires CyberStrikeAI OSS in favor of RedAgents")
     assert WATCHTOWER_RELEVANCE_RE.search("ARTEX — Console de teste de penetração autônomo and Консоль автономного пентеста")
     assert WATCHTOWER_RELEVANCE_RE.search("Athar PR #86 adds NyxStrike, BugTraceAI, Mergen MCP, and open-kritt")
+    assert WATCHTOWER_RELEVANCE_RE.search("Beyond the exploit: Hunting NemesIIS (CVE-2026-142748) post-exploitation in the wild")
+    assert WATCHTOWER_RELEVANCE_RE.search("ArtexPot: Defensive Deception on SANS ISC")
+    assert WATCHTOWER_RELEVANCE_RE.search("How to Detect and Contain Agentic AI Attacks")
+    assert WATCHTOWER_RELEVANCE_RE.search("The Age of Defensive Minimalism")
     for spec in DEFAULT_FEEDS:
         validate_feed_url(spec.url)
 

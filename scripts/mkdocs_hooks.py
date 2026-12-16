@@ -1,4 +1,4 @@
-"""MkDocs build hooks for artex-defense.
+"""MkDocs build hooks for aof-defense (formerly artex-defense).
 
 Keeps docs/*.md 100% native GitHub-Flavored Markdown (preserving relative links
 like ../rules/sigma/ and GitHub Alert callouts like > [!CAUTION]) while
@@ -22,7 +22,7 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DOCS_ROOT = REPO_ROOT / "docs"
-GITHUB_REPO_URL = "https://github.com/agentic-threat-defense/artex-defense"
+GITHUB_REPO_URL = "https://github.com/agentic-threat-defense/aof-defense"
 
 _FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
 _PARENT_LINK_RE = re.compile(r"(?<!\!)\[([^\]]+)\]\(((?:\.\./)+[^)#\s]+)(#[^)\s]+)?\)")

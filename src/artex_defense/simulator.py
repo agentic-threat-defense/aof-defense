@@ -1775,6 +1775,16 @@ def generate_synthetic_suite(out_dir: str | Path, *, seed: int = 42) -> dict[str
             "command_line": "cat /opt/workbench/tasks/211/i0042/cmd-output/001.txt",
             "status_code": 0,
         },
+        {
+            "timestamp": _iso(cur + timedelta(seconds=7)),
+            "source_host": "203.0.113.249",
+            "actor": "op-i18n",
+            "surface": "endpoint",
+            "event_type": "process",
+            "process": "/usr/bin/docker",
+            "command_line": "docker run --rm --name artex-worker-t211 /usr/local/bin/artex-runner --task 211",
+            "status_code": 0,
+        },
     ]
     p = _write_jsonl(base_dir / "scenario_artex_i18n_workspace_and_debranded_proxy.jsonl", ws_attack)
     manifest["scenario_artex_i18n_workspace_and_debranded_proxy"] = {
@@ -2109,6 +2119,17 @@ def generate_synthetic_suite(out_dir: str | Path, *, seed: int = 42) -> dict[str
             "http_method": "GET",
             "http_path": "/.well-known/agent.json",
             "status_code": 200,
+            "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+        },
+        {
+            "timestamp": _iso(cur + timedelta(seconds=10)),
+            "source_host": "198.51.100.214",
+            "actor": "198.51.100.214",
+            "surface": "web_portal",
+            "event_type": "http",
+            "http_method": "GET",
+            "http_path": "/api/ai/config",
+            "status_code": 404,
             "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
         },
         {

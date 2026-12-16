@@ -320,3 +320,12 @@ in(#event_simpleName, values=["DnsRequest", "DnsLookup"])
 | bucket(span=1h, field=[aid, ComputerName, UserName], function=[count(as=hits), collect([ImageFileName], limit=6), collect([CommandLine], limit=8)])
 | hits >= 2
 | sort(hits, order=desc)
+
+// ----------------------------------------------------------------------------
+// T2-O. ARTEX 0.7.x Default Container Sandbox (`artex-worker-` / `artex-runner`)
+//       or RedCell Host Execution (ThreatDefence PR #136, BaaRai v0.7.2, AWS ATD)
+// ----------------------------------------------------------------------------
+#event_simpleName=ProcessRollup2
+| CommandLine=/(artex-worker-|\/usr\/local\/bin\/artex-|artex-runner|artex-release|redcell-kali|martian56\/redcell|redcell\s+(?:mcp|scan))/i
+| groupBy([aid, ComputerName, UserName, ImageFileName], function=[count(as=hits), collect([CommandLine], limit=8), min(@timestamp, as=first_seen), max(@timestamp, as=last_seen)])
+| sort(hits, order=desc)

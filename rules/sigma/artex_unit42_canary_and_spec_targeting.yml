@@ -74,6 +74,8 @@ detection:
       - 'artex-agent'
       - 'artex-judge-'
       - 'artex-canary-'
+      - 'ARTEX-Assessment/'
+      - 'RedCell/'
       - 'CLPZ-PROF/'
       - 'CLPZ-ESC2/'
       - 'CLPZ-IDOR/'

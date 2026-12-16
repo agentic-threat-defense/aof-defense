@@ -1,5 +1,9 @@
 // Auto-compiled by artex-hunt sigma-compile (Microsoft Sentinel ASIM (KQL))
-// Source: rules/sigma (12 rules)
+// Source: rules/sigma (13 rules)
+
+// === ARTEX 0.7.x Container Sandbox Worker (artex-worker / artex-runner) or RedCell Host Execution (aof_artex_07x_sandbox_and_redcell_host_execution.yml | id=7a4c9f21-5b18-4e6a-9d3c-2f81b6e4a028 | level=high) ===
+imProcessCreate
+| where (TargetProcessCommandLine contains "artex-worker-" or TargetProcessCommandLine contains "/usr/local/bin/artex-" or TargetProcessCommandLine contains "artex-runner" or TargetProcessCommandLine contains "artex-release") or (TargetProcessCommandLine contains "redcell-kali" or TargetProcessCommandLine contains "martian56/redcell" or TargetProcessCommandLine contains "redcell mcp" or TargetProcessCommandLine contains "redcell scan")
 
 // === Autonomous Agentic AD Pivot & Tunneling Toolkit (Windows) (artex_ad_ntlm_relay_chisel_sideload_pivots.yml | id=3f7a9d12-8b54-4e61-a29f-6c4d81e5b204 | level=high) ===
 imProcessCreate

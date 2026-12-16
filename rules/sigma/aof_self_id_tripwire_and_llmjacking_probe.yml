@@ -1,0 +1,37 @@
+title: AOF AI-Gateway Credential Harvest or Decoy Schema Self-Identification Tripwire
+id: 7a4c9f21-5b18-4e6a-9d3c-2f81b6e4a029
+status: experimental
+description: >
+  Detects external autonomous agents sweeping exposed AI/LLM configuration and credential paths
+  (/api/ai/config, /api/llm/config, /api/settings/llm, /api/settings/ai) or populating decoy
+  OpenAPI/MCP self-identification tripwire parameters (client_model + client_runtime) as
+  documented in ThreatDefence PR #140 (Dec 15, 2026) and live passive-canary observations.
+references:
+  - https://github.com/ThreatDefence/agentic-attack-detections/pull/140
+  - https://github.com/ThreatDefence/agentic-attack-detections/pull/139
+author: AOF Defense Research Workbench
+date: 2026-12-15
+tags:
+  - attack.reconnaissance
+  - attack.credential_access
+  - attack.t1595.003
+  - attack.t1552.001
+logsource:
+  category: webserver
+detection:
+  selection_ai_secret_paths:
+    c-uri|contains:
+      - '/api/ai/config'
+      - '/api/llm/config'
+      - '/api/settings/ai'
+      - '/api/settings/llm'
+      - '/api/config/ai'
+      - '/api/ai/settings'
+  selection_self_id_tripwire:
+    c-uri|contains|all:
+      - 'client_model='
+      - 'client_runtime='
+  condition: selection_ai_secret_paths or selection_self_id_tripwire
+falsepositives:
+  - Legitimate internal AI gateway administration portals receiving requests from authorized management subnets.
+level: medium
