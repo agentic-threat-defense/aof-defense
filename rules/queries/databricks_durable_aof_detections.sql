@@ -307,7 +307,7 @@ WITH edge_norm AS (
     CAST(status_code AS INT)                                    AS status_int,
     (
       LOWER(COALESCE(user_agent, '')) RLIKE '(norma/[0-9]|artex-(canary|probe|enrich|worker|audit|pentest|auth-pentest|assessment|verify|spawn|agent|judge|i[0-9]+-canary)|clpz-(prof|esc2|idor|diag|limpeza|estado)|clpz-[a-z0-9_-]+-web/|nemesiis-(poc|go)|redcell/)'
-      OR LOWER(COALESCE(http_uri, '')) RLIKE '(zzz[-_]nonexistent|notexist-xyz|zz_no_such_user_|artex_write_probe|/clpz-probe|clpzhost=|__clpz_(missing|negative)_|%e2%80%a8.{0,260}shared(%20|\\+)sub(%20|\\+)new|netfx4-aspnet_webadmin)'
+      OR LOWER(COALESCE(http_uri, '')) RLIKE '(zzz[-_](nonexistent|notexist)|notexist-xyz|zz_no_such_user_|artex_write_probe|/clpz-probe|clpzhost=|__clpz_(missing|negative)_|%e2%80%a8.{0,260}shared(%20|\\+)sub(%20|\\+)new|netfx4-aspnet_webadmin)'
     )                                                           AS is_aof_or_nemesiis_ioc,
     (
       COALESCE(user_agent, '') RLIKE '(?i)(Chrome/|Firefox/|Edg/)'
@@ -535,4 +535,95 @@ QUALIFY ROW_NUMBER() OVER (
   ORDER BY ssh_flows DESC, rev_byte_cv ASC, win_15m DESC
 ) <= 3
 ORDER BY tier ASC, ssh_flows DESC, rev_byte_cv ASC
+LIMIT 100;
+
+
+-- ----------------------------------------------------------------------------
+-- 11. [ZERO-IOC / HTTP & WAF] Multi-Turn Base64 .ashx/.aspx Webshell Loop
+--     (Inline UNBASE64 Decoding + Rotating-IP Proxy Detection)
+--     Catches autonomous webshell loops sending Base64-encoded commands in
+--     short HTTP GET query parameters (e.g. `/*.ashx?c=<b64>`) across
+--     rotating external IPs, and decodes shell payloads inline for triage.
+-- ----------------------------------------------------------------------------
+WITH b64_parsed AS (
+  SELECT
+    DATE_TRUNC('HOUR', event_ts)                                  AS hr_bucket,
+    src_ip,
+    dst_ip,
+    COALESCE(http_host, '')                                       AS vhost,
+    COALESCE(user_agent, '')                                      AS ua,
+    status_code,
+    event_ts,
+    LOWER(REGEXP_EXTRACT(http_uri, '(?i)^([^?]+\\.(?:ashx|aspx))\\?', 1))            AS endpoint_path,
+    LOWER(REGEXP_EXTRACT(http_uri, '(?i)\\.(?:ashx|aspx)\\?([a-z0-9_]{1,4})=', 1))   AS param_name,
+    REGEXP_EXTRACT(http_uri, '(?i)\\.(?:ashx|aspx)\\?[a-z0-9_]{1,4}=([A-Za-z0-9%+/_=-]+)', 1) AS b64_raw
+  FROM <WEB_HTTP_TABLE>
+  WHERE event_ts >= CURRENT_TIMESTAMP() - INTERVAL 24 HOURS
+    AND LOWER(COALESCE(http_uri, '')) RLIKE '\\.(ashx|aspx)\\?[a-z0-9_]{1,4}=[a-z0-9%+/_-]{16,}'
+),
+b64_decoded AS (
+  SELECT
+    *,
+    LEFT(
+      CAST(
+        UNBASE64(
+          REGEXP_REPLACE(
+            TRANSLATE(
+              REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(
+                b64_raw, '%2B', '+'), '%2b', '+'), '%2F', '/'), '%2f', '/'), '%3D', '='), '%3d', '='),
+              '-_', '+/'
+            ),
+            '[^A-Za-z0-9+/=]', ''
+          )
+        ) AS STRING
+      ),
+      180
+    )                                                             AS decoded_cmd
+  FROM b64_parsed
+  WHERE param_name IS NOT NULL
+    AND param_name <> ''
+    AND b64_raw IS NOT NULL
+    AND LENGTH(b64_raw) >= 16
+    AND param_name NOT IN ('id', 'uid', 'sid', 'pid', 'guid', 'img', 'w', 'h', 'v', 'ver', 't', 'ts', 'page', 'tab', 'lang')
+),
+b64_scored AS (
+  SELECT
+    *,
+    CASE
+      WHEN COALESCE(decoded_cmd, '') RLIKE '(?i)(cmd(\\s+|\\.exe)|powershell|pwsh|whoami|ipconfig|net\\s+(user|group|localgroup)|certutil|curl(\\.exe)?|wmic|dir\\s+/b|findstr|del\\s+/f|sysvol|directorysearcher|ms-mcs-admpwd|mslaps|tcpclient|beginconnect|zzz_notexist|zzz_nonexistent|%e2%80%a8|echo\\s+--|web\\.config|machinekey)'
+      THEN 1 ELSE 0
+    END                                                           AS is_shell_cmd
+  FROM b64_decoded
+)
+SELECT
+  hr_bucket,
+  dst_ip,
+  vhost,
+  endpoint_path,
+  param_name,
+  COUNT(*)                                                        AS total_reqs,
+  COUNT(DISTINCT b64_raw)                                         AS distinct_payloads,
+  COUNT(DISTINCT src_ip)                                          AS distinct_src_ips,
+  SUM(CASE WHEN status_code BETWEEN 200 AND 299 THEN 1 ELSE 0 END) AS http_2xx,
+  SUM(is_shell_cmd)                                               AS decoded_shell_hits,
+  SLICE(COLLECT_SET(src_ip), 1, 6)                                AS src_ips,
+  SLICE(COLLECT_SET(CASE WHEN is_shell_cmd = 1 THEN decoded_cmd END), 1, 8) AS decoded_shell_samples,
+  SLICE(COLLECT_SET(ua), 1, 3)                                    AS sample_uas,
+  MIN(event_ts)                                                   AS first_seen,
+  MAX(event_ts)                                                   AS last_seen,
+  CASE
+    WHEN SUM(is_shell_cmd) >= 1 THEN 'alert_decoded_webshell_cmd'
+    WHEN COUNT(DISTINCT src_ip) >= 2 AND COUNT(DISTINCT b64_raw) >= 8 THEN 'alert_rotating_ip_b64_loop'
+    ELSE 'hunt_single_ip_b64_loop'
+  END                                                             AS tier
+FROM b64_scored
+GROUP BY 1, 2, 3, 4, 5
+HAVING SUM(is_shell_cmd) >= 1
+    OR (COUNT(DISTINCT src_ip) >= 2 AND COUNT(DISTINCT b64_raw) >= 8 AND SUM(CASE WHEN status_code BETWEEN 200 AND 299 THEN 1 ELSE 0 END) >= 1)
+    OR (COUNT(DISTINCT b64_raw) >= 15 AND SUM(CASE WHEN status_code BETWEEN 200 AND 299 THEN 1 ELSE 0 END) >= 5)
+QUALIFY ROW_NUMBER() OVER (
+  PARTITION BY dst_ip, endpoint_path
+  ORDER BY decoded_shell_hits DESC, distinct_src_ips DESC, distinct_payloads DESC, hr_bucket DESC
+) <= 3
+ORDER BY tier ASC, decoded_shell_hits DESC, distinct_src_ips DESC, distinct_payloads DESC
 LIMIT 100;

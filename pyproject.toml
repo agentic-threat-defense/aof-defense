@@ -1,6 +1,6 @@
 [project]
 name = "artex-defense"
-version = "0.3.2"
+version = "0.3.3"
 description = "Local-first defensive threat-hunting and detection-engineering workbench for Agentic Offensive Frameworks (AOFs) — formerly artex-defense."
 requires-python = ">=3.11"
 dependencies = [

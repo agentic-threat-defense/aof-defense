@@ -6,7 +6,7 @@
 
 > **Repository Rename Notice:** Formerly `agentic-threat-defense/artex-defense` — GitHub automatically redirects all existing web URLs and `git pull`/`git clone` remotes to `aof-defense`, and both `aof-hunt` and `artex-hunt` CLI commands work identically.
 
-**Documentation Portal:** [agentic-threat-defense.github.io/aof-defense](https://agentic-threat-defense.github.io/aof-defense/) (searchable guides, JA4+ Mermaid diagrams, SOC triage playbooks, and copy-ready SIEM/XDR queries). | **Releases:** [GitHub Releases (`v0.3.2`)](https://github.com/agentic-threat-defense/aof-defense/releases)
+**Documentation Portal:** [agentic-threat-defense.github.io/aof-defense](https://agentic-threat-defense.github.io/aof-defense/) (searchable guides, JA4+ Mermaid diagrams, SOC triage playbooks, and copy-ready SIEM/XDR queries). | **Releases:** [GitHub Releases (`v0.3.3`)](https://github.com/agentic-threat-defense/aof-defense/releases)
 
 Offline detection engineering, log triage, and hunting rules for **Agentic Offensive Frameworks (AOFs)** — **ARTEX** (`Autumn-27/ARTEX`), its active continuation forks (**BaaRai/ARTEX**, **ARTEX-Ultra**, **Hinln/ARTEX**, AntiFox, ScopeWeaver, Pojun, FORANG, Guanlan SEC), and adjacent autonomous LLM-driven offensive tools (**RedCell**, CyberStrikeAI, HexStrike, PentAGI, Cairn, RedAmon, Strix, Xalgorix, DeepSeek Harness), plus behavioral parent-process and server-C2 hunts for dual-use personal AI agents.
 
@@ -19,7 +19,16 @@ Static strings from early advisories (`ArtexProbe`, realm headers, canary paths)
 
 ---
 
-## Latest Release (`v0.3.2` — December 2026)
+## Latest Release (`v0.3.3` — December 2026)
+
+- **`BaaRai/ARTEX v0.7.2` Kubernetes / Podman / Landlock & `ARTEX-Ultra` Bubblewrap (`bwrap`) Coverage:**
+  - Added Kubernetes API Audit Sigma rule (`aof_k8s_artex_runner_pod_deployment.yml`) catching `artex-runner` / `artex-worker-*` / `redcell-kali` pod & Helm workload deployments.
+  - Expanded host sandbox Sigma (`aof_artex_07x_sandbox_and_redcell_host_execution.yml`) and MDE KQL / CrowdStrike CQL / SentinelOne S1QL / Elastic EQL hunts to cover `ARTEX-Ultra` opt-in **Bubblewrap (`bwrap`)** sandboxes, rootless **Podman**, and **Linux Landlock** wrappers.
+  - Added anti-honeypot-scoring deception hardening guidance (`Section 8`) to [docs/aof_canary_deception_playbook.md](docs/aof_canary_deception_playbook.md) addressing `ARTEX-Ultra` pre-execution checks and post-`0.7.2` information-gain stagnation detectors.
+- **Autonomous IIS Post-Exploitation, East-West `NemesIIS` (`CVE-2026-142748`), & Base64 `.ashx`/`.aspx` Webshell Loops:**
+  - Added critical endpoint Sigma rule (`aof_iis_w3wp_agentic_post_exploit_and_lateral.yml`) + MDE/CS/S1/EQL hunts for `w3wp.exe` spawning `certutil -decode` webshell staging (`.b64` → `.ashx`/`.aspx`), `.NET DirectorySearcher` LAPS extraction (`ms-Mcs-AdmPwd` / `msLAPS-Password`), inline `Net.Sockets.TcpClient` async port sweeps, and token-budget `curl.exe -o NUL` / east-west `NemesIIS` lateral probes.
+  - Added Suricata `sid:9100039` (case-sensitive Base64 shell command prefixes in `.ashx`/`.aspx` query strings), portable Databricks SQL **Query 11** (inline `UNBASE64` command decoding + rotating-IP webshell loop detection), and broadened control-404 canary matching to cover both `zzz_nonexistent` and `zzz_notexist` (`sid:9100009`, Zeek, Sigma, Databricks SQL, `detectors.py`).
+- **Previous Highlight (`v0.3.2`):**
 
 - **Repository Expansion (`aof-defense`) & `aof-hunt` CLI Alias:** Broadened project scope across the full Agentic Offensive Framework ecosystem while preserving 100% backward compatibility (`artex-hunt` / `artex-mcp` aliases + GitHub URL/git redirects).
 - **10 Distinct AOF Behavioral TTPs vs. MITRE ATT&CK v20:** Added [docs/aof_behavioral_ttps_and_attck_v20.md](docs/aof_behavioral_ttps_and_attck_v20.md) mapping the 10 empirically observed agentic behavioral TTPs (spec/MCP harvesting, dynamic spec-to-exploit vhost/cursor synthesis, 5–8s LLM think-time error loops, UA-vs-JA4/Accept-Language contradictions, Intent-ID/echo-banner shell framing, sawtooth LLM egress, <3h kill chains, OAST/IMDS rebinding, ORB `JA4` teleportation, and Entra Service Principal abuse) alongside ATT&CK v20's new AI techniques (`T1698`–`T1700`, `T1608.007`, `T1685.007`, `T1696`).

@@ -75,7 +75,7 @@ KNOWN_ARTIFACT_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     (
         "unit42_canary_probe",
         re.compile(
-            r"(zz_no_such_user|zzq\.nonexistent|zzz[-_]nonexistent|precheck\.not-a-user|zzzrandom\d+|"
+            r"(zz_no_such_user|zzq\.nonexistent|zzz[-_](?:nonexistent|notexist)|precheck\.not-a-user|zzzrandom\d+|"
             r"nonexistent-i\d+|zz-no-such-key|zz-notexist-|artex_control_marker|"
             r"artex_write_probe|artex-probe-\d+|artex-canary-[a-z0-9]{4,16}|artex_persist_ok|x-artx-key|"
             r"illegal_redirect_uri_enhanced|rEdAm0n1337XsS|redamon-poc\.invalid|"

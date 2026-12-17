@@ -1,0 +1,56 @@
+title: Kubernetes Audit — ARTEX 0.7.2+ Runner / Worker or RedCell Pod Deployment
+id: 7a4c9f21-5b18-4e6a-9d3c-2f81b6e4a030
+status: experimental
+description: >
+  Detects Kubernetes API audit events creating or patching Pods, Deployments, Jobs, or
+  Helm-managed workloads referencing BaaRai/ARTEX v0.7.2+ Kubernetes sandbox backends
+  (artex-runner, artex-worker-* task pods, egress proxies) or RedCell Kali-container
+  offensive agent pods.
+references:
+  - https://github.com/BaaRai/ARTEX/releases/tag/v0.7.2
+  - https://aws.amazon.com/about-aws/whats-new/2026/12/aws-network-firewall-agentic-offensive-frameworks/
+author: AOF Defense Research Workbench
+date: 2026-12-16
+tags:
+  - attack.execution
+  - attack.command_and_control
+  - attack.t1610
+logsource:
+  category: application
+  product: kubernetes
+  service: audit
+detection:
+  selection_k8s_write:
+    verb:
+      - 'create'
+      - 'patch'
+      - 'update'
+    objectRef.resource:
+      - 'pods'
+      - 'deployments'
+      - 'jobs'
+      - 'daemonsets'
+      - 'statefulsets'
+  selection_aof_image:
+    requestObject.spec.containers.image|contains:
+      - 'artex-runner'
+      - 'artex-worker'
+      - 'baarai/artex'
+      - 'redcell-kali'
+      - 'martian56/redcell'
+  selection_aof_template_image:
+    requestObject.spec.template.spec.containers.image|contains:
+      - 'artex-runner'
+      - 'artex-worker'
+      - 'baarai/artex'
+      - 'redcell-kali'
+      - 'martian56/redcell'
+  selection_aof_name:
+    objectRef.name|contains:
+      - 'artex-worker-'
+      - 'artex-runner'
+      - 'redcell-kali'
+  condition: selection_k8s_write and (selection_aof_image or selection_aof_template_image or selection_aof_name)
+falsepositives:
+  - Authorized red-team or purple-team clusters explicitly licensed to host ARTEX 0.7.x or RedCell Kubernetes worker namespaces.
+level: high

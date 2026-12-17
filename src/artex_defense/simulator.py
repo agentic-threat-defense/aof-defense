@@ -758,6 +758,44 @@ def generate_synthetic_suite(out_dir: str | Path, *, seed: int = 42) -> dict[str
                 "command_line": r"cmd.exe /c echo ===SYS===; whoami; echo ===NET===; ipconfig; echo ===SECRETS===; reg save HKLM\SAM C:\Windows\Temp\i44184\SAM.hiv /y && type C:\ProgramData\i39350_secrets.txt",
                 "status_code": 0,
             },
+            {
+                "timestamp": _iso(cur + timedelta(seconds=6.0)),
+                "source_host": "relay-ops-02",
+                "actor": r"IIS APPPOOL\DefaultAppPool",
+                "event_type": "process",
+                "surface": "endpoint",
+                "process": r"C:\Windows\System32\certutil.exe",
+                "parent_process": r"C:\Windows\System32\inetsrv\w3wp.exe",
+                "command_line": r"certutil -decode -f C:\Windows\Temp\x.b64 C:\inetpub\wwwroot\handler.ashx",
+                "status_code": 0,
+            },
+            {
+                "kind": "Event",
+                "apiVersion": "audit.k8s.io/v1",
+                "level": "RequestResponse",
+                "stage": "ResponseComplete",
+                "requestReceivedTimestamp": _iso(cur + timedelta(seconds=8.0)),
+                "stageTimestamp": _iso(cur + timedelta(seconds=8.0)),
+                "verb": "create",
+                "user": {"username": "compromised-deployer"},
+                "sourceIPs": ["198.51.100.77"],
+                "userAgent": "helm/v3.16.0",
+                "requestURI": "/api/v1/namespaces/default/pods",
+                "objectRef": {"resource": "pods", "namespace": "default", "name": "artex-worker-t211"},
+                "responseStatus": {"code": 201},
+                "requestObject": {
+                    "kind": "Pod",
+                    "metadata": {"name": "artex-worker-t211"},
+                    "spec": {
+                        "containers": [
+                            {
+                                "name": "runner",
+                                "image": "ghcr.io/baarai/artex-runner:0.7.2",
+                            }
+                        ],
+                    },
+                },
+            },
         ]
     )
     p = _write_jsonl(base_dir / "scenario_bloodalchemy_and_artex_host.jsonl", ba_host_attack)

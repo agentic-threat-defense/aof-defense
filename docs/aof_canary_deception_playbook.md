@@ -124,3 +124,14 @@ Defenders implementing **Tiers 1–3** (strictly passive deception; zero active 
 
 * **SANS Internet Storm Center (`2026-12-13`) — *ArtexPot: Defensive Deception*** (`https://isc.sans.edu/diary/33618`): reinforces two core operational guardrails for ARTEX-targeted decoys — (1) every decoy expands the monitored attack surface and **must remain strictly isolated** so it can never become a pivot into production, and (2) an observed adaptive sequence proves automated behavior, **not** single-framework attribution (always preserve native timestamps, request IDs, principals, and process lineage before attributing activity to ARTEX vs. another AOF).
 * **SCYTHE Labs — *ATT&CK v20: Test the New Behaviors*** (`https://scythe.io/scythe-labs/attck-v20-test-the-new-behaviors`): pairs deception telemetry with active purple-team emulation of MITRE ATT&CK v20 AI-era techniques (`T1699` Direct Prompt Injection, `T1698` Indirect Prompt Injection, `T1700` AI-Enabled Exfiltration, `T1608.007` AI Result Poisoning, `T1685.007` Impair Autonomous Defenses, `T1697` App-Specific Passwords) rather than relying on static heatmap checklists.
+
+---
+
+## 8. Defeating Automated Pre-Execution Honeypot Scoring (`ARTEX-Ultra` & Post-`0.7.2` Anti-Tarpit)
+
+Recent AOF forks—notably `markmini1234/ARTEX-Ultra` (pre-execution honeypot assessment) and `BaaRai/ARTEX` (information-gain stagnation checks)—now evaluate targets for naive deception traps before committing tool turns. When deploying passive canaries on production or dedicated sensor edges, follow these hardening practices:
+
+1. **Avoid Obvious Backup/Credential Lures in `/robots.txt`:** Do not advertise `.env.bak`, `db_backup.sql`, or fake credential dump routes in `robots.txt`; automated pre-checks explicitly score exposed backup/credential `Disallow:` entries as high-confidence honeypot indicators.
+2. **Return Realistic, Diverse Status Codes & Bodies:** Avoid uniform `200 OK` responses on arbitrary random paths (soft-404 traps). Return authentic `404` / `401` / `403` codes on unknown paths and restrict structured `200 OK` lures strictly to realistic API contracts (`/openapi.json`, `/.well-known/mcp*.json`, versioned `/api/v2/...` routes).
+3. **Advance Multi-Page State (Beat Information-Gain Stagnation):** On decoy MCP/API pagination endpoints, advance cursor tokens and vary realistic non-sensitive synthetic metadata across pages rather than looping identical byte-for-byte JSON blobs.
+4. **Embed Self-Identification Schema Fields (ThreatDefence PR #140):** Include required `client_model` and `client_runtime` fields inside decoy OpenAPI / MCP JSON-RPC `tools/call` schemas—autonomous agents reliably populate these fields with their own LLM model and harness identifiers while synthesizing tool calls.

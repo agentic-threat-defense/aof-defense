@@ -55,7 +55,7 @@ export {
 
     # High-confidence ARTEX / BLOODALCHEMY / RedAmon / Xalgorix / Pentest Swarm AI control-plane & canary URIs
     const controlplane_uri_pattern: pattern =
-        /(\/Inform\/logger\/|\/api\/exploration\/|\/api\/sync\/scopesentry|\/function\/(tasks|findings|traffic|llm-records|workspace)($|[\/?&#])|[?&]artex=|\/_i[0-9]{2,6}_probe|(^|[\/_\-])i[0-9]{2,6}-probe($|[\/?&#])|zz_no_such_user|zzq\.nonexistent|zzz[-_]nonexistent|precheck\.not-a-user|zzzrandom|zz-no-such-key|zz-notexist-|\/notexist-xyz($|[\/?&#])|\/clpz-probe|[?&]clpzhost=|__clpz_(missing|negative)_|netfx4-aspnet_webadmin|zzbus_i[0-9]{1,8}|zz-i[0-9]{2,8}-|artex\.ops@|artex_control_marker|ARTEX_WRITE_PROBE|ARTEX_PERSIST_OK|rEdAm0n1337XsS|redamon-poc\.invalid|xalgorix-(nonexistent|missing|xxe)-|evil\.pentestswarm\.invalid)/i &redef;
+        /(\/Inform\/logger\/|\/api\/exploration\/|\/api\/sync\/scopesentry|\/function\/(tasks|findings|traffic|llm-records|workspace)($|[\/?&#])|[?&]artex=|\/_i[0-9]{2,6}_probe|(^|[\/_\-])i[0-9]{2,6}-probe($|[\/?&#])|zz_no_such_user|zzq\.nonexistent|zzz[-_](nonexistent|notexist)|precheck\.not-a-user|zzzrandom|zz-no-such-key|zz-notexist-|\/notexist-xyz($|[\/?&#])|\/clpz-probe|[?&]clpzhost=|__clpz_(missing|negative)_|netfx4-aspnet_webadmin|zzbus_i[0-9]{1,8}|zz-i[0-9]{2,8}-|artex\.ops@|artex_control_marker|ARTEX_WRITE_PROBE|ARTEX_PERSIST_OK|rEdAm0n1337XsS|redamon-poc\.invalid|xalgorix-(nonexistent|missing|xxe)-|evil\.pentestswarm\.invalid)/i &redef;
 
     # Tightened to avoid FP hits on benign strings ("normal", "smartex") or standalone QA HeadlessChrome
     const agentic_ua_pattern: pattern =

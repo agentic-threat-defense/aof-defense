@@ -208,9 +208,27 @@ AND tgt.process.cmdline matches "(?i)(?:^|[ /\\\\=\"':;(])i[0-9]{4,7}[a-z_][a-z0
 | sort -hits
 
 // ----------------------------------------------------------------------------
-// T2-M. ARTEX 0.7.x Default Container Sandbox (`artex-worker-` / `artex-runner`)
-//       or RedCell Host Execution (ThreatDefence PR #136, BaaRai v0.7.2, AWS ATD)
+// T2-M. ARTEX 0.7.x / ARTEX-Ultra Sandbox (Docker / Podman / Landlock / bwrap)
+//       or RedCell Host Execution (BaaRai v0.7.2, ARTEX-Ultra, AWS ATD)
 // ----------------------------------------------------------------------------
 event.type == "Process Creation"
-AND tgt.process.cmdline contains:anycase ("artex-worker-", "/usr/local/bin/artex-", "artex-runner", "artex-release", "redcell-kali", "martian56/redcell", "redcell mcp", "redcell scan")
+AND (
+  tgt.process.cmdline contains:anycase ("artex-worker-", "/usr/local/bin/artex-", "artex-runner", "artex-release", "redcell-kali", "martian56/redcell", "redcell mcp", "redcell scan")
+  OR (tgt.process.cmdline contains:anycase "bwrap" AND tgt.process.cmdline contains:anycase ("artex", "nuclei", "sqlmap", "ffuf", "nmap", "impacket"))
+  OR (tgt.process.cmdline contains:anycase "artex" AND tgt.process.cmdline contains:anycase ("podman", "landlock"))
+)
+| columns event.time, endpoint.name, tgt.process.user, src.process.name, tgt.process.name, tgt.process.cmdline
+
+// ----------------------------------------------------------------------------
+// T2-N. IIS w3wp.exe Agentic Post-Exploitation (certutil Webshell Staging,
+//       .NET LAPS Search, Async TcpClient Port Sweep, or Lateral NemesIIS Probe)
+// ----------------------------------------------------------------------------
+event.type == "Process Creation"
+AND src.process.name in:anycase ("w3wp.exe", "vbc.exe", "csc.exe")
+AND (
+  (tgt.process.cmdline contains:anycase "certutil" AND tgt.process.cmdline contains:anycase "-decode" AND tgt.process.cmdline contains:anycase (".ashx", ".aspx", ".b64"))
+  OR tgt.process.cmdline contains:anycase ("ms-Mcs-AdmPwd", "msLAPS-Password", "%E2%80%A8", "zzz_notexist", "zzz_nonexistent")
+  OR (tgt.process.cmdline contains:anycase "TcpClient" AND tgt.process.cmdline contains:anycase "BeginConnect")
+  OR (tgt.process.cmdline contains:anycase "curl" AND tgt.process.cmdline contains:anycase "-o NUL" AND tgt.process.cmdline contains:anycase "http")
+)
 | columns event.time, endpoint.name, tgt.process.user, src.process.name, tgt.process.name, tgt.process.cmdline

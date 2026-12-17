@@ -28,6 +28,8 @@ detection:
       - 'zzq.nonexistent'
       - 'zzz-nonexistent'
       - 'zzz_nonexistent'
+      - 'zzz-notexist'
+      - 'zzz_notexist'
       - 'precheck.not-a-user'
       - 'zzzrandom'
       - 'zz-no-such-key'

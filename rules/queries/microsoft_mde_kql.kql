@@ -532,8 +532,8 @@ CloudAppEvents
 | order by Ops desc
 
 // ----------------------------------------------------------------------------
-// 14. ARTEX 0.7.x Default Container Sandbox (`artex-worker-` / `artex-runner`)
-//     or RedCell Host Execution (ThreatDefence PR #136, BaaRai v0.7.2, AWS ATD)
+// 14. ARTEX 0.7.x / ARTEX-Ultra Sandbox (Docker / Podman / Landlock / bwrap)
+//     or RedCell Host Execution (BaaRai v0.7.2, ARTEX-Ultra, AWS ATD)
 // ----------------------------------------------------------------------------
 DeviceProcessEvents
 | where Timestamp >= ago(24h)
@@ -547,10 +547,31 @@ DeviceProcessEvents
     "redcell mcp",
     "redcell scan"
   )
+  or (ProcessCommandLine has "bwrap" and ProcessCommandLine has_any ("artex", "nuclei", "sqlmap", "ffuf", "nmap", "impacket"))
+  or (ProcessCommandLine has "artex" and ProcessCommandLine has_any ("podman", "landlock"))
 | summarize
     Hits = count(),
     SampleCommands = make_set(ProcessCommandLine, 8),
     FirstSeen = min(Timestamp),
     LastSeen = max(Timestamp)
   by DeviceId, DeviceName, AccountName, FileName
+| order by Hits desc
+
+// ----------------------------------------------------------------------------
+// 15. IIS w3wp.exe Agentic Post-Exploitation (certutil Webshell Staging,
+//     .NET LAPS Search, Async TcpClient Port Sweep, or Lateral NemesIIS Probe)
+// ----------------------------------------------------------------------------
+DeviceProcessEvents
+| where Timestamp >= ago(24h)
+| where InitiatingProcessFileName in~ ("w3wp.exe", "vbc.exe", "csc.exe")
+| where (ProcessCommandLine has "certutil" and ProcessCommandLine has "-decode" and ProcessCommandLine has_any (".ashx", ".aspx", ".b64"))
+  or ProcessCommandLine has_any ("ms-Mcs-AdmPwd", "msLAPS-Password", "%E2%80%A8", "zzz_notexist", "zzz_nonexistent")
+  or (ProcessCommandLine has "TcpClient" and ProcessCommandLine has "BeginConnect")
+  or (ProcessCommandLine has "curl" and ProcessCommandLine has "-o NUL" and ProcessCommandLine has "http")
+| summarize
+    Hits = count(),
+    SampleCommands = make_set(ProcessCommandLine, 8),
+    FirstSeen = min(Timestamp),
+    LastSeen = max(Timestamp)
+  by DeviceId, DeviceName, AccountName, InitiatingProcessFileName, FileName
 | order by Hits desc

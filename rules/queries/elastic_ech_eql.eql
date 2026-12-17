@@ -484,10 +484,10 @@ sequence by host.id with maxspan=2m
    )]
 
 // ----------------------------------------------------------------------------
-// Q17. [EQL] ARTEX 0.7.x Container Sandbox (`artex-worker-` / `artex-runner`)
-//      or RedCell Host Execution (ThreatDefence PR #136, BaaRai v0.7.2, AWS ATD)
+// Q17. [EQL] ARTEX 0.7.x / ARTEX-Ultra Sandbox (Docker / Podman / Landlock /
+//      bwrap) or RedCell Host Execution (BaaRai v0.7.2, ARTEX-Ultra, AWS ATD)
 // ----------------------------------------------------------------------------
-process where event.type == "start" and
+process where event.type == "start" and (
   process.command_line : (
     "*artex-worker-*",
     "*/usr/local/bin/artex-*",
@@ -497,4 +497,23 @@ process where event.type == "start" and
     "*martian56/redcell*",
     "*redcell mcp*",
     "*redcell scan*"
+  ) or (
+    process.command_line : "*bwrap*" and
+    process.command_line : ("*artex*", "*nuclei*", "*sqlmap*", "*ffuf*", "*nmap*", "*impacket*")
+  ) or (
+    process.command_line : "*artex*" and
+    process.command_line : ("*podman*", "*landlock*")
+  )
+)
+
+// ----------------------------------------------------------------------------
+// Q18. [EQL] IIS w3wp.exe Agentic Post-Exploitation (certutil Webshell Staging,
+//      .NET LAPS Search, Async TcpClient Port Sweep, or Lateral NemesIIS Probe)
+// ----------------------------------------------------------------------------
+process where host.os.type == "windows" and event.type == "start" and
+  process.parent.name : ("w3wp.exe", "vbc.exe", "csc.exe") and (
+    (process.command_line : "*certutil*" and process.command_line : "*-decode*" and process.command_line : ("*.ashx*", "*.aspx*", "*.b64*")) or
+    process.command_line : ("*ms-Mcs-AdmPwd*", "*msLAPS-Password*", "*%E2%80%A8*", "*zzz_notexist*", "*zzz_nonexistent*") or
+    (process.command_line : "*TcpClient*" and process.command_line : "*BeginConnect*") or
+    (process.command_line : "*curl*" and process.command_line : "*-o NUL*" and process.command_line : "*http*")
   )

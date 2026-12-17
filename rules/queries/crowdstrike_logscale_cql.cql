@@ -322,10 +322,20 @@ in(#event_simpleName, values=["DnsRequest", "DnsLookup"])
 | sort(hits, order=desc)
 
 // ----------------------------------------------------------------------------
-// T2-O. ARTEX 0.7.x Default Container Sandbox (`artex-worker-` / `artex-runner`)
-//       or RedCell Host Execution (ThreatDefence PR #136, BaaRai v0.7.2, AWS ATD)
+// T2-O. ARTEX 0.7.x / ARTEX-Ultra Sandbox (Docker / Podman / Landlock / bwrap)
+//       or RedCell Host Execution (BaaRai v0.7.2, ARTEX-Ultra, AWS ATD)
 // ----------------------------------------------------------------------------
 #event_simpleName=ProcessRollup2
-| CommandLine=/(artex-worker-|\/usr\/local\/bin\/artex-|artex-runner|artex-release|redcell-kali|martian56\/redcell|redcell\s+(?:mcp|scan))/i
+| CommandLine=/(artex-worker-|\/usr\/local\/bin\/artex-|artex-runner|artex-release|redcell-kali|martian56\/redcell|redcell\s+(?:mcp|scan)|bwrap.*\b(?:artex|nuclei|sqlmap|ffuf|nmap|impacket)\b|(?:podman|landlock).*artex|artex.*(?:podman|landlock))/i
 | groupBy([aid, ComputerName, UserName, ImageFileName], function=[count(as=hits), collect([CommandLine], limit=8), min(@timestamp, as=first_seen), max(@timestamp, as=last_seen)])
+| sort(hits, order=desc)
+
+// ----------------------------------------------------------------------------
+// T2-P. IIS w3wp.exe Agentic Post-Exploitation (certutil Webshell Staging,
+//       .NET LAPS Search, Async TcpClient Port Sweep, or Lateral NemesIIS Probe)
+// ----------------------------------------------------------------------------
+#event_simpleName=ProcessRollup2
+| ParentBaseFileName=/^(w3wp|vbc|csc)\.exe$/i
+| CommandLine=/(certutil.*-decode.*\.(?:ashx|aspx|b64)|ms-Mcs-AdmPwd|msLAPS-Password|TcpClient.*BeginConnect|curl.*-o\s+NUL.*http|%E2%80%A8|zzz_(?:notexist|nonexistent))/i
+| groupBy([aid, ComputerName, UserName, ParentBaseFileName, ImageFileName], function=[count(as=hits), collect([CommandLine], limit=8), min(@timestamp, as=first_seen), max(@timestamp, as=last_seen)])
 | sort(hits, order=desc)
