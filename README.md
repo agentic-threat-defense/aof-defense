@@ -6,7 +6,7 @@
 
 > **Repository Rename Notice:** Formerly `agentic-threat-defense/artex-defense` — GitHub automatically redirects all existing web URLs and `git pull`/`git clone` remotes to `aof-defense`, and both `aof-hunt` and `artex-hunt` CLI commands work identically.
 
-**Documentation Portal:** [agentic-threat-defense.github.io/aof-defense](https://agentic-threat-defense.github.io/aof-defense/) (searchable guides, JA4+ Mermaid diagrams, SOC triage playbooks, and copy-ready SIEM/XDR queries). | **Releases:** [GitHub Releases (`v0.3.4`)](https://github.com/agentic-threat-defense/aof-defense/releases)
+**Documentation Portal:** [agentic-threat-defense.github.io/aof-defense](https://agentic-threat-defense.github.io/aof-defense/) (searchable guides, JA4+ Mermaid diagrams, SOC triage playbooks, and copy-ready SIEM/XDR queries). | **Releases:** [GitHub Releases (`v0.3.5`)](https://github.com/agentic-threat-defense/aof-defense/releases)
 
 Offline detection engineering, log triage, and hunting rules for **Agentic Offensive Frameworks (AOFs)** — **ARTEX** (`Autumn-27/ARTEX`), its active continuation forks (**BaaRai/ARTEX**, **ARTEX-Ultra**, **Hinln/ARTEX**, AntiFox, ScopeWeaver, Pojun, FORANG, Guanlan SEC), and adjacent autonomous LLM-driven offensive tools (**RedCell**, CyberStrikeAI, HexStrike, PentAGI, Cairn, RedAmon, Strix, Xalgorix, DeepSeek Harness), plus behavioral parent-process and server-C2 hunts for dual-use personal AI agents.
 
@@ -19,7 +19,13 @@ Static strings from early advisories (`ArtexProbe`, realm headers, canary paths)
 
 ---
 
-## Latest Release (`v0.3.4` — December 2026)
+## Latest Release (`v0.3.5` — December 2026)
+
+- **Real-Wire Docker (`Suricata 7` / `Zeek LTS` / `Chromium`) & Isolated KVM (`Linux 6.1 auditd` / `TLS 1.3`) Hardening:**
+  - **Suricata Default-Config FP Fix (`sid:9100037`, `9100038`, `9100040`):** Scoped external-only rules to `!$HOME_NET any -> $HOME_NET any` so sensors running Suricata's default `EXTERNAL_NET: any` never false-positive on internal LAN `.local`/`.internal` TLS SNI traffic (verified `0` FP on real Suricata 7.0.3).
+  - **Evasion-Resistant Base64 `.ashx`/`.aspx` Webshell Detection:** Added native inline Base64 webshell command decoding (`base64_webshell_query_exec`) in `detectors.py`, upgraded Suricata `sid:9100039` (`rev:2`) with 3-offset leading-whitespace invariance + widened query-param length (`{1,12}`), and widened Databricks SQL Query 11 (`{1,12}` with expanded benign ASP.NET param allowlist).
+  - **IIS `w3wp.exe` Encoded PowerShell & Generic Namespace-Sandbox Recon Coverage:** Added `w3wp.exe`/`vbc.exe`/`csc.exe` → `-enc`/`-EncodedCommand`/`FromBase64String` coverage to `aof_iis_w3wp_agentic_post_exploit_and_lateral.yml` + MDE/CS/S1/EQL packs, added generic `bwrap`/`unshare` recon detection to `aof_artex_07x_sandbox_and_redcell_host_execution.yml` (verified `0` benign FP / `3` attack hits on real Debian 6.1 kernel `auditd`), and enabled single-truncated-UA detection (`AppleWebKit/537.36` / `Chrome/120` paired with `>=5` non-asset `4xx`s) in `detectors.py`.
+- **Previous Highlight (`v0.3.4`):**
 
 - **Hunt.io Dec 16 Durable Operator & Open-Directory AOF Artifacts:**
   - Added `.hexstrike_api_key`, `hexstrike-ai-config.yaml`, expanded `strix_runs/` state/report files (`agents.db`, `agents.json`, `strix.log`, `coverage.json`, `findings.sarif`), and `cairn-prompts/` steering-prompt directories to `aof-hunt host-triage`, Tenable `.audit` (`ARTEX-LNX-02`), and passive Hunt.io/Censys open-directory pivots in [enterprise_intel_hunt_queries.md](rules/intel_hunting/enterprise_intel_hunt_queries.md) (including a framework-agnostic `"Index of /"` + `findings.sarif` + `agents.db`/`AGENTS.md` unknown-AOF hunt).

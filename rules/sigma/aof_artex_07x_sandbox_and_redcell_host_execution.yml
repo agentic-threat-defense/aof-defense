@@ -14,7 +14,7 @@ references:
   - https://aws.amazon.com/about-aws/whats-new/2026/12/aws-network-firewall-agentic-offensive-frameworks/
 author: AOF Defense Research Workbench
 date: 2026-12-15
-modified: 2026-12-16
+modified: 2026-12-18
 tags:
   - attack.execution
   - attack.command_and_control
@@ -46,13 +46,28 @@ detection:
     CommandLine|contains:
       - 'podman'
       - 'landlock'
+  selection_ns_sandbox_bin:
+    CommandLine|contains:
+      - 'bwrap'
+      - 'unshare'
+    CommandLine|contains|all:
+      - '-c'
+  selection_ns_sandbox_recon_payload:
+    CommandLine|contains:
+      - 'whoami'
+      - '169.254.169.254'
+      - '/etc/passwd'
+      - '/etc/shadow'
+      - 'ss -lntp'
+      - 'curl '
+      - 'wget '
   selection_redcell_exec:
     CommandLine|contains:
       - 'redcell-kali'
       - 'martian56/redcell'
       - 'redcell mcp'
       - 'redcell scan'
-  condition: selection_artex_07x_sandbox or selection_artex_ultra_bwrap or selection_podman_or_landlock or selection_redcell_exec
+  condition: selection_artex_07x_sandbox or selection_artex_ultra_bwrap or selection_podman_or_landlock or (selection_ns_sandbox_bin and selection_ns_sandbox_recon_payload) or selection_redcell_exec
 falsepositives:
   - Authorized red-team or purple-team workstations explicitly licensed to run ARTEX 0.7.x or RedCell sandboxes.
 level: high

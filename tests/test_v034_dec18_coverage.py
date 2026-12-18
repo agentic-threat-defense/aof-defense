@@ -66,7 +66,8 @@ def test_expanded_ai_assistant_and_code_runner_paths_match_without_benign_fp() -
 def test_v034_suricata_sigma_zeek_and_intel_artifacts_present() -> None:
     suricata = (REPO_ROOT / "rules/network/artex_edge_and_harness.rules").read_text(encoding="utf-8")
     assert "sid:9100030; rev:2;" in suricata
-    assert "sid:9100040; rev:1;" in suricata
+    assert "sid:9100040;" in suricata
+    assert "alert tls !$HOME_NET any -> $HOME_NET any" in suricata
     assert "cline_mcp_settings" in suricata
     assert "code\\/blocks\\/exec\\/" in suricata
 

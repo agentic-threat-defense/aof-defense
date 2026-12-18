@@ -1,4 +1,4 @@
-# AOF Defense (`v0.3.4`) — Agentic Threat Detection Workbench
+# AOF Defense (`v0.3.5`) — Agentic Threat Detection Workbench
 
 Offline detection engineering, log triage, and behavioral hunting rules for **Agentic Offensive Frameworks (AOFs)** *(formerly `artex-defense`)* — **ARTEX** (`Autumn-27/ARTEX`), its active continuation forks (**BaaRai/ARTEX**, **ARTEX-Ultra**, **Hinln/ARTEX**, AntiFox, ScopeWeaver, Pojun, FORANG, Guanlan SEC), and adjacent autonomous LLM-driven offensive frameworks (**RedCell**, **CyberStrikeAI**, **HexStrike**, **PentAGI**, **Cairn**, **RedAmon**, **Strix**, **Xalgorix**, **DeepSeek Harness**), plus behavioral parent-process and server-C2 hunts for dual-use personal AI agents.
 

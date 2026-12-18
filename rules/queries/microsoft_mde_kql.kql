@@ -565,7 +565,7 @@ DeviceProcessEvents
 | where Timestamp >= ago(24h)
 | where InitiatingProcessFileName in~ ("w3wp.exe", "vbc.exe", "csc.exe")
 | where (ProcessCommandLine has "certutil" and ProcessCommandLine has "-decode" and ProcessCommandLine has_any (".ashx", ".aspx", ".b64"))
-  or ProcessCommandLine has_any ("ms-Mcs-AdmPwd", "msLAPS-Password", "%E2%80%A8", "zzz_notexist", "zzz_nonexistent")
+  or ProcessCommandLine has_any ("ms-Mcs-AdmPwd", "msLAPS-Password", "%E2%80%A8", "zzz_notexist", "zzz_nonexistent", "-EncodedCommand", "-enc ", "-ec ", "FromBase64String")
   or (ProcessCommandLine has "TcpClient" and ProcessCommandLine has "BeginConnect")
   or (ProcessCommandLine has "curl" and ProcessCommandLine has "-o NUL" and ProcessCommandLine has "http")
 | summarize

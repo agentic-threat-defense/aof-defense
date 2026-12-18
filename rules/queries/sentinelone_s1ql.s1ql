@@ -227,7 +227,7 @@ event.type == "Process Creation"
 AND src.process.name in:anycase ("w3wp.exe", "vbc.exe", "csc.exe")
 AND (
   (tgt.process.cmdline contains:anycase "certutil" AND tgt.process.cmdline contains:anycase "-decode" AND tgt.process.cmdline contains:anycase (".ashx", ".aspx", ".b64"))
-  OR tgt.process.cmdline contains:anycase ("ms-Mcs-AdmPwd", "msLAPS-Password", "%E2%80%A8", "zzz_notexist", "zzz_nonexistent")
+  OR tgt.process.cmdline contains:anycase ("ms-Mcs-AdmPwd", "msLAPS-Password", "%E2%80%A8", "zzz_notexist", "zzz_nonexistent", "-EncodedCommand", "-enc ", "-ec ", "FromBase64String")
   OR (tgt.process.cmdline contains:anycase "TcpClient" AND tgt.process.cmdline contains:anycase "BeginConnect")
   OR (tgt.process.cmdline contains:anycase "curl" AND tgt.process.cmdline contains:anycase "-o NUL" AND tgt.process.cmdline contains:anycase "http")
 )

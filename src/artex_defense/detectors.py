@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import fnmatch
 import ipaddress
 import json
@@ -281,6 +282,7 @@ REASON_RISK_WEIGHTS: dict[str, int] = {
     "multi_account_credential_spray": 75,
     "llm_sawtooth_context_flow": 70,
     "canary_deception_tripwire": 100,
+    "base64_webshell_query_exec": 90,
     "causal_tls_action_loop": 75,
     "encrypted_tls_agent_turn_loop": 65,
     "browser_ua_stack_impersonation": 65,
@@ -353,6 +355,7 @@ MITRE_TACTIC_BY_REASON: dict[str, tuple[str, ...]] = {
     "post_exploit_persistence_or_container_escape": ("TA0003:Persistence", "TA0004:Privilege Escalation"),
     "mcp_offensive_tool_or_config_abuse": ("TA0002:Execution", "TA0003:Persistence"),
     "idp_probe_registration_or_workflow_abuse": ("TA0003:Persistence",),
+    "base64_webshell_query_exec": ("TA0002:Execution", "TA0003:Persistence"),
     "k8s_privileged_pod_staging": ("TA0004:Privilege Escalation",),
     "cloud_iam_privilege_burst": ("TA0004:Privilege Escalation",),
     "linux_fileless_memfd_or_kworker_masquerade": ("TA0005:Defense Evasion",),
@@ -606,6 +609,49 @@ SENSITIVE_WEB_PIVOT_RE = re.compile(
     r"|/api/v\d+/(?:secrets|export|users|token)(?:/|$))",
     re.IGNORECASE,
 )
+
+# Inline Base64 command decoding on ASP.NET .ashx/.aspx webshell query parameters (immune to leading spaces & IP rotation)
+_B64_WEBSHELL_URI_RE = re.compile(
+    r"\.(?:ashx|aspx)\?([a-z0-9_]{1,12})=([A-Za-z0-9%+/_=-]{16,})",
+    re.IGNORECASE,
+)
+_B64_WEBSHELL_BENIGN_PARAMS: frozenset[str] = frozenset(
+    {
+        "id", "uid", "sid", "pid", "guid", "img", "w", "h", "v", "ver", "t", "ts",
+        "page", "tab", "lang", "returnurl", "viewstate", "token", "state", "code",
+        "redirect", "callback", "session", "nonce", "signature", "digest", "format",
+        "width", "height", "resize", "quality",
+    }
+)
+_B64_WEBSHELL_CMD_RE = re.compile(
+    r"(?:cmd(?:\s+|\.exe)|powershell|pwsh|whoami|ipconfig|net\s+(?:user|group|localgroup)|"
+    r"certutil|curl(?:\.exe)?|wmic|dir\s+/b|findstr|del\s+/f|sysvol|directorysearcher|"
+    r"ms-mcs-admpwd|mslaps|tcpclient|beginconnect|zzz_notexist|zzz_nonexistent|%e2%80%a8|"
+    r"echo\s+--|web\.config|machinekey)",
+    re.IGNORECASE,
+)
+
+
+def _decode_b64_webshell_uri(uri: str) -> str | None:
+    """Decode Base64 shell command inside an ASP.NET .ashx/.aspx query parameter, returning snippet on match."""
+    m = _B64_WEBSHELL_URI_RE.search(uri)
+    if not m:
+        return None
+    param, raw_val = m.group(1).lower(), m.group(2)
+    if param in _B64_WEBSHELL_BENIGN_PARAMS:
+        return None
+    cleaned = unquote(raw_val).replace("-", "+").replace("_", "/")
+    cleaned = re.sub(r"[^A-Za-z0-9+/=]", "", cleaned)
+    if len(cleaned) < 12:
+        return None
+    pad = (-len(cleaned)) % 4
+    try:
+        decoded = base64.b64decode(cleaned + ("=" * pad), validate=False).decode("utf-8", errors="ignore")
+    except Exception:
+        return None
+    if decoded and _B64_WEBSHELL_CMD_RE.search(decoded):
+        return decoded.strip()[:120]
+    return None
 
 EDR_DISCOVERY_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     (
@@ -2364,6 +2410,8 @@ def _inspect_window_signals(
     non_asset_error_count = 0
     non_asset_error_codes: set[int] = set()
     malformed_browser_uas: set[str] = set()
+    malformed_browser_ua_err_count = 0
+    b64_webshell_cmds: list[str] = []
     worker_crash_5xx_count = 0
     worker_crash_paths: set[str] = set()
     worker_crash_size_seq: list[int] = []
@@ -2754,6 +2802,12 @@ def _inspect_window_signals(
         )
         if ua_raw and not is_health_or_asset and MALFORMED_LLM_BROWSER_UA_RE.search(ua_raw.strip()):
             malformed_browser_uas.add(ua_raw.strip()[:80])
+            if status is not None and 400 <= status < 500:
+                malformed_browser_ua_err_count += 1
+        if ev_path and ".as" in ev_path.lower():
+            decoded_ws = _decode_b64_webshell_uri(ev_path)
+            if decoded_ws:
+                b64_webshell_cmds.append(decoded_ws)
         if ev_method in {"POST", "PUT", "PATCH"} and ev_path_base and not is_health_or_asset:
             # Exclude 503 (load-balancer / maintenance backoff); track genuine worker crashes (500/502)
             if status in {500, 502}:
@@ -3283,12 +3337,18 @@ def _inspect_window_signals(
         indicators.add(f"distinct_error_uas:{len(error_uas)}")
 
     # Zero-IOC LLM-improvised / truncated browser User-Agent cluster (works even without JA4 telemetry)
-    if len(malformed_browser_uas) >= 2:
+    if len(malformed_browser_uas) >= 2 or (
+        len(malformed_browser_uas) >= 1 and malformed_browser_ua_err_count >= 5
+    ):
         reasons.add("malformed_llm_browser_ua_cluster")
         indicators.add(
             f"malformed_llm_browser_uas:{len(malformed_browser_uas)}:"
             + "|".join(sorted(malformed_browser_uas)[:4])
         )
+
+    if b64_webshell_cmds:
+        reasons.add("base64_webshell_query_exec")
+        indicators.add(f"b64_webshell_cmd:{b64_webshell_cmds[0][:80]}")
 
     # Edge appliance / login rapid spray & path probing
     # Catches both fast sprays (<=2.5s, >=5 fails) AND throttled 4-6s sprays on edge/login endpoints (>=10 fails, >=90% fail)

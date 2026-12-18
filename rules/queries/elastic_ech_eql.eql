@@ -513,7 +513,7 @@ process where event.type == "start" and (
 process where host.os.type == "windows" and event.type == "start" and
   process.parent.name : ("w3wp.exe", "vbc.exe", "csc.exe") and (
     (process.command_line : "*certutil*" and process.command_line : "*-decode*" and process.command_line : ("*.ashx*", "*.aspx*", "*.b64*")) or
-    process.command_line : ("*ms-Mcs-AdmPwd*", "*msLAPS-Password*", "*%E2%80%A8*", "*zzz_notexist*", "*zzz_nonexistent*") or
+    process.command_line : ("*ms-Mcs-AdmPwd*", "*msLAPS-Password*", "*%E2%80%A8*", "*zzz_notexist*", "*zzz_nonexistent*", "*-EncodedCommand*", "*-enc *", "*-ec *", "*FromBase64String*") or
     (process.command_line : "*TcpClient*" and process.command_line : "*BeginConnect*") or
     (process.command_line : "*curl*" and process.command_line : "*-o NUL*" and process.command_line : "*http*")
   )

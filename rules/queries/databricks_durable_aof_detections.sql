@@ -555,11 +555,11 @@ WITH b64_parsed AS (
     status_code,
     event_ts,
     LOWER(REGEXP_EXTRACT(http_uri, '(?i)^([^?]+\\.(?:ashx|aspx))\\?', 1))            AS endpoint_path,
-    LOWER(REGEXP_EXTRACT(http_uri, '(?i)\\.(?:ashx|aspx)\\?([a-z0-9_]{1,4})=', 1))   AS param_name,
-    REGEXP_EXTRACT(http_uri, '(?i)\\.(?:ashx|aspx)\\?[a-z0-9_]{1,4}=([A-Za-z0-9%+/_=-]+)', 1) AS b64_raw
+    LOWER(REGEXP_EXTRACT(http_uri, '(?i)\\.(?:ashx|aspx)\\?([a-z0-9_]{1,12})=', 1))  AS param_name,
+    REGEXP_EXTRACT(http_uri, '(?i)\\.(?:ashx|aspx)\\?[a-z0-9_]{1,12}=([A-Za-z0-9%+/_=-]+)', 1) AS b64_raw
   FROM <WEB_HTTP_TABLE>
   WHERE event_ts >= CURRENT_TIMESTAMP() - INTERVAL 24 HOURS
-    AND LOWER(COALESCE(http_uri, '')) RLIKE '\\.(ashx|aspx)\\?[a-z0-9_]{1,4}=[a-z0-9%+/_-]{16,}'
+    AND LOWER(COALESCE(http_uri, '')) RLIKE '\\.(ashx|aspx)\\?[a-z0-9_]{1,12}=[a-z0-9%+/_-]{16,}'
 ),
 b64_decoded AS (
   SELECT
@@ -584,7 +584,7 @@ b64_decoded AS (
     AND param_name <> ''
     AND b64_raw IS NOT NULL
     AND LENGTH(b64_raw) >= 16
-    AND param_name NOT IN ('id', 'uid', 'sid', 'pid', 'guid', 'img', 'w', 'h', 'v', 'ver', 't', 'ts', 'page', 'tab', 'lang')
+    AND param_name NOT IN ('id', 'uid', 'sid', 'pid', 'guid', 'img', 'w', 'h', 'v', 'ver', 't', 'ts', 'page', 'tab', 'lang', 'returnurl', 'viewstate', 'token', 'state', 'code', 'redirect', 'callback', 'session', 'nonce', 'signature', 'digest', 'format', 'width', 'height', 'resize', 'quality')
 ),
 b64_scored AS (
   SELECT

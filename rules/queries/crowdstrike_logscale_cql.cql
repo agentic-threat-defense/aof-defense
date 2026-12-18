@@ -336,6 +336,6 @@ in(#event_simpleName, values=["DnsRequest", "DnsLookup"])
 // ----------------------------------------------------------------------------
 #event_simpleName=ProcessRollup2
 | ParentBaseFileName=/^(w3wp|vbc|csc)\.exe$/i
-| CommandLine=/(certutil.*-decode.*\.(?:ashx|aspx|b64)|ms-Mcs-AdmPwd|msLAPS-Password|TcpClient.*BeginConnect|curl.*-o\s+NUL.*http|%E2%80%A8|zzz_(?:notexist|nonexistent))/i
+| CommandLine=/(certutil.*-decode.*\.(?:ashx|aspx|b64)|ms-Mcs-AdmPwd|msLAPS-Password|TcpClient.*BeginConnect|curl.*-o\s+NUL.*http|%E2%80%A8|zzz_(?:notexist|nonexistent)|-(?:enc|encodedcommand|ec)\s+|FromBase64String)/i
 | groupBy([aid, ComputerName, UserName, ParentBaseFileName, ImageFileName], function=[count(as=hits), collect([CommandLine], limit=8), min(@timestamp, as=first_seen), max(@timestamp, as=last_seen)])
 | sort(hits, order=desc)
