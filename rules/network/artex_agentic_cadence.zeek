@@ -73,7 +73,7 @@ export {
 
     # AI coding-assistant config files & MCP/model discovery URIs (require >=2 distinct URIs in 60s to avoid single-doc repo FPs)
     const ai_mcp_probe_uri_pattern: pattern =
-        /(^|\/)(\.claude($|\/)|\.claude\/settings(\.local)?\.json|claude_desktop_config\.json|\.cursor\/mcp\.json|\.cursorrules|\.windsurfrules|\.mcp\.json|mcp\.json|claude\.md|agents\.md|\.github\/copilot-instructions\.md|\.codex\/config\.toml|\.well-known\/(agent|mcp)\.json|\.well-known\/mcp($|\/|\?)|mcp($|\/|\?)|mcp-rest\/|sse($|\/|\?)|v1\/(models|assistants|chat\/completions|embeddings)|api\/(tags|ps)|gradio_api)/i &redef;
+        /(^|\/)(\.claude($|\/)|\.claude\/(settings(\.local)?|\.credentials)\.json|\.claude\.json|\.anthropic\/config\.json|\.config\/anthropic\/credentials\/default\.json|claude_desktop_config\.json|\.cursor\/mcp\.json|\.cursorrules|\.windsurfrules|\.?mcp\.json|mcp_settings\.json|\.vscode\/mcp\.json|cline_mcp_settings\.json|\.roo\/mcp\.json|(\.config\/aider\/)?\.?aider\.conf\.yml|\.?env\.(anthropic|openai|ollama)|api\/(ai|llm)\/(config|settings)|(api\/v[0-9]+\/)?code\/blocks\/exec\/(code|start)|claude\.md|agents\.md|\.github\/copilot-instructions\.md|\.codex\/config\.toml|\.well-known\/(agent|mcp)\.json|\.well-known\/mcp($|\/|\?)|mcp($|\/|\?)|mcp-rest\/|sse($|\/|\?)|v1\/(models|assistants|chat\/completions|embeddings)|api\/(tags|ps)|gradio_api)/i &redef;
 
     # Populate with corporate user-workstation & approved AI gateway subnets so commercial LLM alerts focus on Server/DMZ
     const approved_llm_sources: set[subnet] = {} &redef;

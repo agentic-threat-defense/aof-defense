@@ -384,6 +384,38 @@ def test_host_triage_strix_run_dir_and_sandbox_cmdline_tp_and_tn(tmp_path: Path)
     assert len(proc_hits) == 1 and "usestrix/strix-sandbox" in proc_hits[0].evidence
 
 
+def test_host_triage_huntio_dec16_hexstrike_strix_and_cairn_artifacts(tmp_path: Path) -> None:
+    """Hunt.io (2026-12-16): detect HexStrike key/config, expanded Strix run files, and cairn-prompts/ with 0 FP."""
+    from artex_defense.host_triage import check_filesystem_artifacts
+
+    # Benign repo with standard SARIF/SQLite files outside strix_runs/ or cairn-prompts/ -> 0 FP
+    benign_root = tmp_path / "benign_ci"
+    (benign_root / "reports").mkdir(parents=True)
+    (benign_root / "reports" / "findings.sarif").write_text('{"version": "2.1.0"}\n', encoding="utf-8")
+    (benign_root / "reports" / "agents.db").write_bytes(b"SQLite format 3\x00")
+    assert check_filesystem_artifacts([benign_root]) == []
+
+    # Seeded Hunt.io Dec 16 durable operator artifacts
+    atk_root = tmp_path / "aof_operator"
+    (atk_root / "opt" / "hexstrike").mkdir(parents=True)
+    (atk_root / "opt" / "hexstrike" / ".hexstrike_api_key").write_text("hx-test-key\n", encoding="utf-8")
+    (atk_root / "opt" / "hexstrike" / "hexstrike-ai-config.yaml").write_text("mode: auto\n", encoding="utf-8")
+    strix_run = atk_root / "opt" / "strix_runs" / "eng-02"
+    strix_run.mkdir(parents=True)
+    (strix_run / "agents.db").write_bytes(b"SQLite format 3\x00")
+    (strix_run / "findings.sarif").write_text('{"runs": []}\n', encoding="utf-8")
+    cairn_dir = atk_root / "opt" / "cairn-prompts"
+    cairn_dir.mkdir(parents=True)
+    (cairn_dir / "planner.txt").write_text("system prompt\n", encoding="utf-8")
+
+    hits = check_filesystem_artifacts([atk_root])
+    summaries = [h.summary for h in hits]
+    assert any("HexStrike AI operator API key" in s for s in summaries)
+    assert any("HexStrike AI operator configuration" in s for s in summaries)
+    assert sum("strix_runs/" in s for s in summaries) == 2
+    assert any("cairn-prompts/" in s for s in summaries)
+
+
 def test_host_triage_baarai_artex_ghcr_and_update_check_tp_and_tn(tmp_path: Path) -> None:
     """BaaRai/ARTEX: detect ghcr.io/baarai/artex cmdline & artex-update-check log marker with 0 FP on doc viewers."""
     from artex_defense.host_triage import check_filesystem_artifacts, check_proc_proxy_ca_injection

@@ -61,10 +61,13 @@ SQL_BLOCK_COMMENT_RE = re.compile(r"/\*[\s\S]*?\*/")
 SQL_LINE_COMMENT_RE = re.compile(r"--[^\r\n]*")
 
 TASK_CMD_OUTPUT_RE = re.compile(r"(?:^|[/\\])tasks[/\\]\d+[/\\]i\d+[/\\]cmd-output(?:$|[/\\])", re.IGNORECASE)
-# Strix (usestrix/strix) operator/transit-host run telemetry directory (`strix_runs/<run>/{events.jsonl,run.json}`)
+# Strix (usestrix/strix) operator/transit-host run telemetry directory (SOCRadar & Hunt.io Dec 2026)
 STRIX_RUN_TELEMETRY_RE = re.compile(
-    r"(?:^|[/\\])strix_runs[/\\][^/\\]+[/\\](?:events\.jsonl|run\.json)$", re.IGNORECASE
+    r"(?:^|[/\\])strix_runs[/\\][^/\\]+[/\\](?:events\.jsonl|run\.json|agents\.db|agents\.json|strix\.log|coverage\.json|findings\.sarif)$",
+    re.IGNORECASE,
 )
+# Cairn operator steering-prompt directory (`cairn-prompts/`, Hunt.io Dec 2026)
+CAIRN_PROMPTS_DIR_RE = re.compile(r"(?:^|[/\\])cairn-prompts[/\\]", re.IGNORECASE)
 # DIVD-2026-00014 (Project Fazant, Merlon B.V. / EUPL-1.2) on-victim webroot pull-C2 loop & proof file markers
 DIVD_WEBROOT_C2_RE = re.compile(r"^(?:zzrloop\.sh|zz\d+loop\.sh|i\d{2,8}loop\w*\.sh|zzproof\d+_[0-9a-f]{6,16}\.txt)$", re.IGNORECASE)
 
@@ -73,6 +76,8 @@ EXACT_ARTIFACT_FILENAMES: dict[str, tuple[str, str]] = {
     "artex_config.json": ("critical", "ARTEX configuration artifact"),
     "artex.yaml": ("critical", "ARTEX YAML configuration artifact"),
     "xcai-effort-shim.py": ("critical", "ARTEX Claude Code Router LLM effort-injection proxy shim (Hunt.io)"),
+    ".hexstrike_api_key": ("critical", "HexStrike AI operator API key artifact (Hunt.io Dec 2026)"),
+    "hexstrike-ai-config.yaml": ("high", "HexStrike AI operator configuration file (Hunt.io Dec 2026)"),
     "graphics-hook-filter64.dll": ("critical", "VAPOR PANDA BLOODALCHEMY sideloaded DLL"),
     "graphics-hook_config.bin": ("critical", "VAPOR PANDA BLOODALCHEMY config binary"),
 }
@@ -437,7 +442,15 @@ def check_filesystem_artifacts(
                         )
                     )
 
-                elif fname_low in {"events.jsonl", "run.json"} and STRIX_RUN_TELEMETRY_RE.search(
+                elif fname_low in {
+                    "events.jsonl",
+                    "run.json",
+                    "agents.db",
+                    "agents.json",
+                    "strix.log",
+                    "coverage.json",
+                    "findings.sarif",
+                } and STRIX_RUN_TELEMETRY_RE.search(
                     f"/{root.name}/{full_path.relative_to(root).as_posix()}"
                 ):
                     findings.append(
@@ -445,6 +458,18 @@ def check_filesystem_artifacts(
                             check="filesystem_artifacts",
                             severity="high",
                             summary="Strix autonomous pentesting agent run telemetry artifact (strix_runs/)",
+                            evidence=f"file={full_norm}",
+                            path_or_pid=full_norm,
+                        )
+                    )
+                elif CAIRN_PROMPTS_DIR_RE.search(
+                    f"/{root.name}/{full_path.relative_to(root).as_posix()}"
+                ):
+                    findings.append(
+                        TriageFinding(
+                            check="filesystem_artifacts",
+                            severity="high",
+                            summary="Cairn autonomous offensive framework steering-prompt directory artifact (cairn-prompts/)",
                             evidence=f"file={full_norm}",
                             path_or_pid=full_norm,
                         )

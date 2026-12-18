@@ -575,6 +575,7 @@ MALFORMED_LLM_BROWSER_UA_RE = re.compile(
     r"^(?:Chrome|Firefox|Safari|Edge)(?:/\d{1,3}(?:\.\d{1,4})?)?$"
     r"|^Mozilla/5\.0\s+(?:Chrome/\d|Gecko$|AppleWebKit/[\d.]+$)"
     r"|^Mozilla/5\.0\s+\((?:Windows NT [\d.]+(?:;\s*Win64;\s*x64)?|X11;\s*Linux(?:\s+x86_64)?|Macintosh;\s*Intel Mac OS X[^)]*)\)$"
+    r"|^Mozilla/5\.0\s+\([^)]+\)\s+AppleWebKit/[\d.]+$"
     r"|^Mozilla/5\.0\s+\(compatible;\s*Googlebot\)$"
     r"|(?<![A-Za-z0-9_-])Chrome/\d{2,3}(?:\.\d{1,3})?(?=\s|$)"
     r"|AppleWebKit/537\.36\s+Chrome/",
@@ -599,6 +600,9 @@ SENSITIVE_WEB_PIVOT_RE = re.compile(
     r"|/shell\.php(?:/|$)|/cmd\.jsp(?:/|$)"
     r"|/api/(?:ai|llm)/(?:config|settings)(?:/|$)"
     r"|/api/(?:config|settings)/(?:ai|llm)(?:/|$)"
+    r"|/\.?env\.(?:anthropic|openai|ollama)(?:$|[/?&#])"
+    r"|/(?:\.claude/\.credentials\.json|\.claude\.json|\.anthropic/config\.json|\.config/anthropic/credentials/default\.json|cline_mcp_settings\.json|\.roo/mcp\.json|\.vscode/mcp\.json|mcp_settings\.json|(?:\.config/aider/)?\.?aider\.conf\.yml)(?:$|[/?&#])"
+    r"|/(?:api/v\d+/)?code/blocks/exec/(?:code|start)(?:/|$)"
     r"|/api/v\d+/(?:secrets|export|users|token)(?:/|$))",
     re.IGNORECASE,
 )
@@ -959,8 +963,10 @@ SSM_SENSITIVE_ACTION_RE = re.compile(r"(sendcommand|getparametersbypath|getparam
 GRAPHQL_INTROSPECTION_RE = re.compile(r"(__schema|__type\b|introspectionquery)", re.IGNORECASE)
 AI_MCP_DISCOVERY_PATH_RE = re.compile(
     r"(^|/)(?:mcp(?:/|$)|mcp-rest/|sse(?:/|$)|\.well-known/(?:agent|mcp)\.json|\.well-known/mcp(?:/|$)|"
-    r"\.claude/settings(?:\.local)?\.json|claude_desktop_config\.json|\.cursor/mcp\.json|\.cursorrules|"
-    r"\.windsurfrules|\.mcp\.json|mcp\.json|claude\.md|agents\.md|\.github/copilot-instructions\.md|"
+    r"\.claude/settings(?:\.local)?\.json|\.claude/\.credentials\.json|\.claude\.json|claude_desktop_config\.json|"
+    r"\.anthropic/config\.json|\.config/anthropic/credentials/default\.json|\.cursor/mcp\.json|\.cursorrules|"
+    r"\.windsurfrules|\.mcp\.json|mcp\.json|mcp_settings\.json|\.vscode/mcp\.json|cline_mcp_settings\.json|\.roo/mcp\.json|"
+    r"(?:\.config/aider/)?\.?aider\.conf\.yml|claude\.md|agents\.md|\.github/copilot-instructions\.md|"
     r"\.codex/config\.toml|v1/(?:models|assistants|chat/completions|embeddings)|api/tags|api/ps|gradio_api)",
     re.IGNORECASE,
 )

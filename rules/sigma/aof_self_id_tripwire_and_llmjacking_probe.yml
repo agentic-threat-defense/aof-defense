@@ -11,6 +11,7 @@ references:
   - https://github.com/ThreatDefence/agentic-attack-detections/pull/139
 author: AOF Defense Research Workbench
 date: 2026-12-15
+modified: 2026-12-18
 tags:
   - attack.reconnaissance
   - attack.credential_access
@@ -27,11 +28,31 @@ detection:
       - '/api/settings/llm'
       - '/api/config/ai'
       - '/api/ai/settings'
+      - '/.claude/.credentials.json'
+      - '/.claude.json'
+      - '/.anthropic/config.json'
+      - '/.config/anthropic/credentials/default.json'
+      - '/cline_mcp_settings.json'
+      - '/.roo/mcp.json'
+      - '/.vscode/mcp.json'
+      - '/mcp_settings.json'
+      - '/.aider.conf.yml'
+      - '/.config/aider/aider.conf.yml'
+      - '/.env.anthropic'
+      - '/env.anthropic'
+      - '/.env.openai'
+      - '/env.openai'
+      - '/.env.ollama'
+      - '/env.ollama'
+  selection_code_runner_exec:
+    c-uri|contains:
+      - '/code/blocks/exec/code'
+      - '/code/blocks/exec/start'
   selection_self_id_tripwire:
     c-uri|contains|all:
       - 'client_model='
       - 'client_runtime='
-  condition: selection_ai_secret_paths or selection_self_id_tripwire
+  condition: selection_ai_secret_paths or selection_code_runner_exec or selection_self_id_tripwire
 falsepositives:
   - Legitimate internal AI gateway administration portals receiving requests from authorized management subnets.
 level: medium

@@ -6,7 +6,7 @@
 
 > **Repository Rename Notice:** Formerly `agentic-threat-defense/artex-defense` — GitHub automatically redirects all existing web URLs and `git pull`/`git clone` remotes to `aof-defense`, and both `aof-hunt` and `artex-hunt` CLI commands work identically.
 
-**Documentation Portal:** [agentic-threat-defense.github.io/aof-defense](https://agentic-threat-defense.github.io/aof-defense/) (searchable guides, JA4+ Mermaid diagrams, SOC triage playbooks, and copy-ready SIEM/XDR queries). | **Releases:** [GitHub Releases (`v0.3.3`)](https://github.com/agentic-threat-defense/aof-defense/releases)
+**Documentation Portal:** [agentic-threat-defense.github.io/aof-defense](https://agentic-threat-defense.github.io/aof-defense/) (searchable guides, JA4+ Mermaid diagrams, SOC triage playbooks, and copy-ready SIEM/XDR queries). | **Releases:** [GitHub Releases (`v0.3.4`)](https://github.com/agentic-threat-defense/aof-defense/releases)
 
 Offline detection engineering, log triage, and hunting rules for **Agentic Offensive Frameworks (AOFs)** — **ARTEX** (`Autumn-27/ARTEX`), its active continuation forks (**BaaRai/ARTEX**, **ARTEX-Ultra**, **Hinln/ARTEX**, AntiFox, ScopeWeaver, Pojun, FORANG, Guanlan SEC), and adjacent autonomous LLM-driven offensive tools (**RedCell**, CyberStrikeAI, HexStrike, PentAGI, Cairn, RedAmon, Strix, Xalgorix, DeepSeek Harness), plus behavioral parent-process and server-C2 hunts for dual-use personal AI agents.
 
@@ -19,7 +19,14 @@ Static strings from early advisories (`ArtexProbe`, realm headers, canary paths)
 
 ---
 
-## Latest Release (`v0.3.3` — December 2026)
+## Latest Release (`v0.3.4` — December 2026)
+
+- **Hunt.io Dec 16 Durable Operator & Open-Directory AOF Artifacts:**
+  - Added `.hexstrike_api_key`, `hexstrike-ai-config.yaml`, expanded `strix_runs/` state/report files (`agents.db`, `agents.json`, `strix.log`, `coverage.json`, `findings.sarif`), and `cairn-prompts/` steering-prompt directories to `aof-hunt host-triage`, Tenable `.audit` (`ARTEX-LNX-02`), and passive Hunt.io/Censys open-directory pivots in [enterprise_intel_hunt_queries.md](rules/intel_hunting/enterprise_intel_hunt_queries.md) (including a framework-agnostic `"Index of /"` + `findings.sarif` + `agents.db`/`AGENTS.md` unknown-AOF hunt).
+- **Wild AI-Assistant Secret Paths, Truncated `AppleWebKit` Browser UAs, & Code-Runner RCE Sprays:**
+  - Expanded Suricata `sid:9100030` (`rev:2`), Zeek, `detectors.py`, and Sigma (`aof_self_id_tripwire_and_llmjacking_probe.yml`) with newly observed AI-coding-assistant and LLM-env harvesting paths (`/.claude/.credentials.json`, `/.claude.json`, `/.anthropic/config.json`, `/.config/anthropic/credentials/default.json`, `/cline_mcp_settings.json`, `/.roo/mcp.json`, `/.vscode/mcp.json`, `/mcp_settings.json`, `/.aider.conf.yml`, `/.config/aider/aider.conf.yml`, `/.env.anthropic`, `/.env.openai`, `/.env.ollama`, `/api/ai/settings`).
+  - Added Suricata `sid:9100040` (**40 Suricata SIDs total**) & Sigma coverage for external AI/notebook code-runner execution API sprays (`POST /api/v1/code/blocks/exec/code`, `/code/blocks/exec/start`), and expanded `MALFORMED_LLM_BROWSER_UA_RE` to catch truncated `Mozilla/5.0 (...) AppleWebKit/537.36` UAs lacking `Chrome/`/`Safari/` tails.
+- **Previous Highlight (`v0.3.3`):**
 
 - **`BaaRai/ARTEX v0.7.2` Kubernetes / Podman / Landlock & `ARTEX-Ultra` Bubblewrap (`bwrap`) Coverage:**
   - Added Kubernetes API Audit Sigma rule (`aof_k8s_artex_runner_pod_deployment.yml`) catching `artex-runner` / `artex-worker-*` / `redcell-kali` pod & Helm workload deployments.
